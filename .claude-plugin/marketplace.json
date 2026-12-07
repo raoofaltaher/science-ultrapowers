@@ -8,8 +8,8 @@
   "plugins": [
     {
       "name": "science-ultrapowers",
-      "description": "A research-lab methodology for Claude Code: fourteen research roles, seven stages from Question to Publication (each ending in a stage approval), a DOI-verified evidence rule, a versioned artifact archive and lab memory, with migration from Claude Science",
-      "version": "0.2.2",
+      "description": "Research lab workflows for Claude with fourteen research roles, seven stages from Question to Publication, DOI-verified evidence, a versioned artifact archive and lab memory",
+      "version": "0.3.0",
       "source": "./",
       "author": {
         "name": "RAOOF A."

@@ -22,3 +22,16 @@ jobs:
           python-version: "3.11"
       - name: Run the test suite
         run: bash tests/claude-code/run-tests.sh
+
+  windows-packages:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verify native packages and project setup
+        run: python -B -m unittest discover -s tests/marketplaces -p 'test_*.py'

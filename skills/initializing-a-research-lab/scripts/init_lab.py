@@ -16,6 +16,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -31,6 +32,9 @@ END_MARKER = "<!-- science-ultrapowers:end -->"
 GITATTRIBUTES_REL = "research_lab/artifacts/.gitattributes"
 LAB_JSON_REL = "research_lab/lab.json"
 INSTRUCTION_FILES = ("CLAUDE.md", ".claude/CLAUDE.md")
+CODEX_INSTRUCTIONS = ("AGENTS.override.md", "AGENTS.md")
+CODEX_ROLES = ".codex/agents"
+ROLE_DIGEST = b"# science-ultrapowers body sha256: "
 OLD_SKILL_NAMES = (
     "doi-verified-evidence",
     "research-lab-workflow",
@@ -74,6 +78,7 @@ class Options:
     allow_domains: list[str] = field(default_factory=list)  # lowercased, validated hosts
     out_of_scope: list[str] = field(default_factory=list)  # cleaned folders no role may open
     tracks: list[str] = field(default_factory=list)  # --track values, in the order given; empty means the whole lab
+    host: str = "claude"
 
 
 @dataclass
@@ -106,6 +111,7 @@ class Plan:
     section_refresh: str | None = None
     # The lab files (new paths) whose text is still the 0.1 template; apply_migration refreshes them. Internal.
     migration_refresh: list[str] = field(default_factory=list)
+    roles: dict[str, list[str]] = field(default_factory=dict)
 
 
 # --- helpers -----------------------------------------------------------------------------------------
@@ -119,7 +125,10 @@ def slugify(text: str) -> str:
 @functools.lru_cache(maxsize=None)
 def plugin_version() -> str:
     try:
-        data = json.loads((PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        manifest = PLUGIN_ROOT / ".claude-plugin" / "plugin.json"
+        if not manifest.is_file():
+            manifest = PLUGIN_ROOT / ".codex-plugin" / "plugin.json"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
         version = data.get("version")
         return version if isinstance(version, str) and version else "unknown"
     except (OSError, ValueError, AttributeError):
@@ -137,10 +146,14 @@ def load_artifacts():
         raise SystemExit(f"init_lab: cannot load {path}")
     module = importlib.util.module_from_spec(spec)
     sys.modules["lab_artifacts_store"] = module
+    prior_bytecode_setting = sys.dont_write_bytecode
     try:
+        sys.dont_write_bytecode = True
         spec.loader.exec_module(module)
     except (OSError, SyntaxError, ImportError) as exc:
         raise SystemExit(f"init_lab: cannot load {path}: {exc}")
+    finally:
+        sys.dont_write_bytecode = prior_bytecode_setting
     _artifacts_module = module
     return module
 
@@ -415,8 +428,15 @@ def merged_lab_json_text(raw: bytes, opts: Options, configured: list[str], permi
     return json.dumps(data, indent=mcp_json_indent(raw), ensure_ascii=False) + "\n"
 
 
-def claude_section(project_root: Path, opts: Options) -> str:
-    return read_template(TEMPLATE_ROOT / "CLAUDE_SECTION.md", substitutions(project_root, opts))
+def instructions_template(opts: Options | None) -> str:
+    return "AGENTS_SECTION.md" if opts and opts.host == "codex" else "CLAUDE_SECTION.md"
+
+
+def instruction_section(project_root: Path, opts: Options, rel: str) -> str:
+    section = read_template(TEMPLATE_ROOT / instructions_template(opts), substitutions(project_root, opts))
+    if rel == ".claude/CLAUDE.md":
+        section = section.replace("@research_lab/", "@../research_lab/")
+    return section
 
 
 def is_symlink(path: Path) -> bool:
@@ -448,7 +468,21 @@ def section_bounds(text: str):
 def plan_instructions(project_root: Path, plan: Plan, opts: Options | None = None) -> None:
     """Decide which instructions file gets the lab section: never a second section anywhere. A section that
     exists but differs from the current template (a lab set up by an older plugin) is planned as a rewrite."""
-    existing = [rel for rel in INSTRUCTION_FILES if os.path.lexists(project_root / rel)]
+    choices = INSTRUCTION_FILES
+    if opts and opts.host == "codex":
+        override = project_root / CODEX_INSTRUCTIONS[0]
+        if os.path.lexists(override):
+            raw = None if override.is_symlink() else read_bytes_or_none(override)
+            if raw is None:
+                plan.warn.append(f"cannot safely read {override.name}; review the active lab instructions by hand")
+                return
+            if raw.strip():
+                choices = (CODEX_INSTRUCTIONS[0],)
+            else:
+                choices = (CODEX_INSTRUCTIONS[1],)
+        else:
+            choices = (CODEX_INSTRUCTIONS[1],)
+    existing = [rel for rel in choices if os.path.lexists(project_root / rel)]
     unreadable: list[str] = []
     for rel in existing:
         raw = read_bytes_or_none(project_root / rel)
@@ -468,9 +502,7 @@ def plan_instructions(project_root: Path, plan: Plan, opts: Options | None = Non
                 plan.skip.append(rel)
                 return
             if opts is not None and not is_symlink(project_root / rel):
-                current = claude_section(project_root, opts).strip("\n")
-                if rel != "CLAUDE.md":
-                    current = current.replace("@research_lab/", "@../research_lab/")
+                current = instruction_section(project_root, opts, rel).strip("\n")
                 if text[bounds[0]:bounds[1]].strip("\n") != current:
                     plan.section_refresh = rel
                     plan.migration.append(f"rewrite {rel}: the lab section between the markers -> the current template")
@@ -478,18 +510,101 @@ def plan_instructions(project_root: Path, plan: Plan, opts: Options | None = Non
             plan.skip.append(rel)
             return
     if not existing:
-        plan.create.append(INSTRUCTION_FILES[0])
+        plan.create.append(choices[0])
         return
     chosen = existing[0]
     if is_symlink(project_root / chosen):
         plan.warn.append(
             f"{chosen} is a symlink to {symlink_target(project_root / chosen)}; it was not written through: "
-            "add the lab section to it by hand (the text is templates/CLAUDE_SECTION.md in the plugin)"
+            f"add the lab section to it by hand (the text is templates/{instructions_template(opts)} in the plugin)"
         )
     elif chosen in unreadable:
         plan.warn.append(f"cannot read {chosen}; the lab section was not planned")
     else:
         plan.append.append(chosen)
+
+
+def unchanged_role(contents: bytes) -> bool:
+    header, _, body = contents.replace(b"\r\n", b"\n").partition(b"\n")
+    return header == ROLE_DIGEST + hashlib.sha256(body).hexdigest().encode("ascii")
+
+
+def codex_role_sources() -> list[Path]:
+    return sorted((TEMPLATE_ROOT / "codex-agents").glob("*.toml"))
+
+
+def plan_codex_roles(project_root: Path, plan: Plan) -> None:
+    plan.roles = {key: [] for key in ("create", "refresh", "preserved", "skip")}
+    role_dir = project_root / CODEX_ROLES
+    if role_dir.resolve() != role_dir:
+        plan.warn.append(f"{CODEX_ROLES} resolves to another path; left alone")
+        return
+    for source in codex_role_sources():
+        dest = role_dir / source.name
+        rel = dest.relative_to(project_root).as_posix()
+        if not os.path.lexists(dest):
+            plan.roles["create"].append(rel)
+            continue
+        if not dest.is_file() or dest.is_symlink():
+            plan.roles["preserved"].append(rel)
+            continue
+        current = read_bytes_or_none(dest)
+        if current is not None and current.replace(b"\r\n", b"\n") == source.read_bytes():
+            plan.roles["skip"].append(rel)
+        elif current is not None and unchanged_role(current):
+            plan.roles["refresh"].append(rel)
+        else:
+            plan.roles["preserved"].append(rel)
+    if plan.roles["preserved"]:
+        plan.warn.append("existing project roles need inspection: " + ", ".join(plan.roles["preserved"]))
+
+
+def apply_codex_roles(project_root: Path, plan: Plan, report: dict, created: list[str]) -> None:
+    result = {key: [] for key in plan.roles}
+    result["preserved"] = list(plan.roles["preserved"])
+    result["skip"] = list(plan.roles["skip"])
+    report["roles"] = result
+    sources = {path.name: path for path in codex_role_sources()}
+    for action in ("create", "refresh"):
+        for rel in plan.roles[action]:
+            dest = project_root / rel
+            try:
+                if dest.resolve() != dest:
+                    raise OSError("role path resolves to another location")
+                content = sources[dest.name].read_bytes()
+                if action == "create":
+                    if not write_new(dest, content.decode("utf-8")):
+                        result["preserved"].append(rel)
+                        continue
+                    created.append(rel)
+                else:
+                    if not refresh_role(dest, content):
+                        result["preserved"].append(rel)
+                        continue
+                result[action].append(rel)
+                report["written"].append(rel)
+            except OSError as error:
+                report["warn"].append(f"could not write {rel}: {error}")
+
+
+def refresh_role(dest: Path, content: bytes) -> bool:
+    before = dest.read_bytes()
+    if not unchanged_role(before):
+        return False
+    if b"\r\n" in before:
+        content = content.replace(b"\n", b"\r\n")
+    with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as file:
+        pending = Path(file.name)
+        try:
+            file.write(content)
+            file.close()
+            if dest.resolve() != dest or dest.read_bytes() != before:
+                return False
+            pending.replace(dest)
+            return True
+        finally:
+            file.close()
+            pending.unlink(missing_ok=True)
 
 
 def find_duplicates(project_root: Path) -> list[str]:
@@ -1875,8 +1990,11 @@ def build_plan(project_root: Path, opts: Options) -> Plan:
     if present(LAB_JSON_REL):
         plan_lab_json(project_root, opts, plan)
 
-    # 4e: the scholarly output style.
-    plan_output_style(project_root, plan)
+    # 4e: the host-specific parts of project setup.
+    if opts.host == "codex":
+        plan_codex_roles(project_root, plan)
+    else:
+        plan_output_style(project_root, plan)
 
     # 5: .gitignore.
     ignore = project_root / ".gitignore"
@@ -1914,7 +2032,8 @@ def build_plan(project_root: Path, opts: Options) -> Plan:
     # 8b: the tracks lab.json holds after the run.
     plan.tracks = tracks_after(project_root, opts)
     # 9: duplicates of plugin agents and skills: reported, never touched.
-    plan.duplicates = find_duplicates(project_root)
+    if opts.host == "claude":
+        plan.duplicates = find_duplicates(project_root)
     if plan.duplicates:
         plan.warn.append(
             "same names as the plugin's agents or skills were left in place; "
@@ -1947,12 +2066,11 @@ def ends_with_blank_line(raw: bytes) -> bool:
     return raw.endswith(b"\n\n") or raw.endswith(b"\r\n\r\n")
 
 
-def apply_claude(project_root: Path, opts: Options, action: str, rel: str = "CLAUDE.md") -> bool:
+def apply_instructions(project_root: Path, opts: Options, action: str, rel: str) -> bool:
     dest = project_root / rel
-    section = claude_section(project_root, opts)
-    if rel != "CLAUDE.md":
-        # Claude Code resolves an @import relative to the file that holds it.
-        section = section.replace("@research_lab/", "@../research_lab/")
+    if dest.is_symlink():
+        return False
+    section = instruction_section(project_root, opts, rel)
     if action == "create":
         return write_new(dest, section)
     raw = dest.read_bytes()
@@ -1973,6 +2091,8 @@ def apply_section_refresh(project_root: Path, opts: Options, rel: str) -> bool:
     """Replace the lab section between the markers with the current template; the rest of the file and its
     line endings stay as they are."""
     dest = project_root / rel
+    if dest.is_symlink():
+        return False
     raw = dest.read_bytes()
     eol = b"\r\n" if b"\r\n" in raw else b"\n"
     try:
@@ -1982,9 +2102,7 @@ def apply_section_refresh(project_root: Path, opts: Options, rel: str) -> bool:
     bounds = section_bounds(text)
     if bounds is None:
         return False
-    section = claude_section(project_root, opts).strip("\n")
-    if rel != "CLAUDE.md":
-        section = section.replace("@research_lab/", "@../research_lab/")
+    section = instruction_section(project_root, opts, rel).strip("\n")
     new_text = text[:bounds[0]] + section + text[bounds[1]:]
     with open(dest, "wb") as handle:
         handle.write(new_text.encode("utf-8").replace(b"\n", eol))
@@ -2047,8 +2165,8 @@ def apply_item(
         return write_new(project_root / rel, read_template(files[rel], substitutions(project_root, opts)))
     if rel == GITATTRIBUTES_REL:
         return apply_gitattributes(project_root)
-    if rel in INSTRUCTION_FILES:
-        return apply_claude(project_root, opts, action, rel)
+    if rel in (*INSTRUCTION_FILES, *CODEX_INSTRUCTIONS):
+        return apply_instructions(project_root, opts, action, rel)
     if rel == ".gitignore":
         return apply_gitignore(project_root)
     if rel == REFERENCES_REL:
@@ -2159,6 +2277,8 @@ def apply_plan(plan: Plan, project_root: Path, opts: Options) -> dict:
                 report["outputStyle"]["action"] = "skip"
         except OSError as exc:
             report["warn"].append(f"could not write {OUTPUT_STYLE_REL}: {exc}")
+    if plan.roles:
+        apply_codex_roles(project_root, plan, report, created)
     if git_planned:
         git_commit_scaffold(project_root, created, left, report["warn"])
         if os.path.isdir(project_root / ".git"):
@@ -2185,6 +2305,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         description="Set up a research lab in a project folder. Prints the plan; --yes applies it.",
     )
     parser.add_argument("--project-root", help="project folder (default: the git top-level, else the cwd)")
+    parser.add_argument("--host", choices=("claude", "codex"), help="project setup format (default: the installed package)")
     parser.add_argument("--name", help="the project's name (default: the name research_lab/lab.json records)")
     parser.add_argument(
         "--short-name",
@@ -2257,6 +2378,8 @@ def render(report: dict, as_json: bool, dry_run: bool = False) -> str:
         return json.dumps(report, indent=2, ensure_ascii=False)
     lines = list(report.get("migration") or [])
     lines += [f"{verb} {path}" for verb in ("create", "append", "skip") for path in report[verb]]
+    for action, paths in report.get("roles", {}).items():
+        lines.extend(f"{action} {path}" for path in paths)
     lines += [f"warn {text}" for text in report["warn"]]
     style = report.get("output_style") or report.get("outputStyle") or {}
     if style.get("file"):
@@ -2288,13 +2411,20 @@ def main(argv: list[str] | None = None) -> int:
         fail("--name must not be empty")
     if args.allow_domain and not args.permissions:
         fail("--allow-domain needs --permissions")
+    host = args.host or ("codex" if (PLUGIN_ROOT / ".codex-plugin/plugin.json").is_file() else "claude")
+    if host == "codex":
+        if args.connectors or args.permissions:
+            fail("configure connections and permissions through Codex; the project commands for Claude Code do not apply")
+        roles = parse_lab_json((TEMPLATE_ROOT / "lab.json").read_bytes())["roles"]
+        if {path.stem for path in codex_role_sources()} != set(roles) or not (TEMPLATE_ROOT / "AGENTS_SECTION.md").is_file():
+            fail("the installed Codex plugin is missing its project instruction or role templates")
     allow_domains: list[str] = []
     for given in args.allow_domain:
-        host = given.strip().lower()
-        if not HOST_RE.fullmatch(host):
+        domain = given.strip().lower()
+        if not HOST_RE.fullmatch(domain):
             fail(f"invalid --allow-domain host: {given.strip()}")
-        if host not in allow_domains:
-            allow_domains.append(host)
+        if domain not in allow_domains:
+            allow_domains.append(domain)
     out_of_scope: list[str] = []
     for given in args.out_of_scope:
         folder = clean_scope_folder(given)
@@ -2313,6 +2443,8 @@ def main(argv: list[str] | None = None) -> int:
         if track not in tracks:
             tracks.append(track)
     root = resolve_root(args.project_root, fail)
+    if root.is_relative_to(PLUGIN_ROOT):
+        fail("the project must be outside the plugin directory")
     recorded = recorded_names(root)
     name = args.name if args.name is not None else recorded.get("name", "")
     if not name.strip():
@@ -2331,6 +2463,7 @@ def main(argv: list[str] | None = None) -> int:
         allow_domains=allow_domains,
         out_of_scope=out_of_scope,
         tracks=tracks,
+        host=host,
     )
     plan = build_plan(root, opts)
     if not opts.yes:
@@ -2342,7 +2475,10 @@ def main(argv: list[str] | None = None) -> int:
             "migration_old_layout",
             "migration_refresh",
         )
-        out = {**{k: v for k, v in plan.__dict__.items() if k not in internal}, "projectRoot": root.as_posix()}
+        out = {
+            **{k: v for k, v in plan.__dict__.items() if k not in internal and (k != "roles" or plan.roles)},
+            "projectRoot": root.as_posix(),
+        }
         if not opts.json_output:
             # the order the applied report lists them in
             out["create"] = sorted(plan.create, key=_order)

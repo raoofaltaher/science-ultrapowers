@@ -26,7 +26,7 @@
 
 # science-ultrapowers
 
-science-ultrapowers is a research-lab methodology for Claude Code. It has fourteen research roles, a lifecycle of seven stages from Question to Publication (each ending in a stage approval), five tracks that enter the lifecycle where your work begins, a DOI-verified evidence rule, a versioned artifact archive and lab memory, and it can continue a project that began in Claude Science.
+science-ultrapowers is a research-lab methodology for Claude and ChatGPT. It has fourteen research roles, a lifecycle of seven stages from Question to Publication (each ending in a stage approval), five tracks that enter the lifecycle where your work begins, a DOI-verified evidence rule, a versioned artifact archive and lab memory, and it can continue a project that began in Claude Science.
 
 You talk to the lab in plain words. The lead session, your own session, acts as the Research Project Manager: it assigns the roles, collects their task reports and relays their questions to you. Nothing enters a record without its check, nothing wins a stage approval unreviewed, and nobody reviews their own work.
 
@@ -50,7 +50,15 @@ Built from obra/superpowers v7.0.2 (MIT) as the template; see LICENSE.
 
 ## Install
 
-Claude Code is the only supported harness.
+| Surface | Install through | Lab workspace |
+| --- | --- | --- |
+| Claude Code | Claude Git marketplace | Local project, roles and hooks |
+| Claude on the web or in the desktop Chat tab | Customize > Plugins > Add marketplace | Supplied files and handovers |
+| Claude Cowork | Customize > Plugins > Add marketplace | Roles, hooks and permitted project files |
+| Codex CLI or local Codex in the ChatGPT desktop app | Codex Git marketplace | Local project, roles and hooks |
+| ChatGPT on the web or desktop, in Chat or Work | Workspace Git import or private plugin ZIP | Supplied files and handovers |
+
+See the [platform installation guide](docs/platforms.md) for the commands, packages and first-session steps. The steps below cover Claude Code.
 
 Register the marketplace, then install the plugin:
 
@@ -83,7 +91,7 @@ Requirements:
 
 ## Your first session
 
-Three questions come first for every researcher who tries the plugin: how does Claude know this folder is a lab, what do I type to continue my project, and what do I type to start a new one. The answers are short.
+The examples below use Claude Code in a project folder. In Codex, initialize the project from the local plugin to load its role files. In a chat, ask to use `science-ultrapowers:running-a-lab-in-chat` and give it the records needed for the next task. [Platform installation guide](docs/platforms.md)
 
 **Nothing to type to begin.** The plugin registers a session-start hook. When you open Claude Code in a project where it is installed, the hook loads the session primer (`science-ultrapowers:using-science-ultrapowers`) before your first message: Claude then knows the folder is a lab, which skill handles which situation, and that every session opens with a session opening. You never pick a role or a skill yourself. You say what you have in hand, the primer routes it to the right track, and the lead session acts as the Research Project Manager and assigns the roles. Your part is to answer its questions and to make the approvals the stages reserve for you.
 
@@ -122,6 +130,7 @@ Plain words are enough; every skill is also a slash command, `/science-ultrapowe
 | Situation | Command |
 |---|---|
 | Open or close a session, ask where the project stands | `/science-ultrapowers:holding-lab-meetings` |
+| Start or continue with supplied records in chat | `/science-ultrapowers:running-a-lab-in-chat` |
 | Address the team, assign a task, approve a stage | `/science-ultrapowers:running-the-lab` |
 | A new idea or topic, before any data is touched | `/science-ultrapowers:framing-a-research-question` |
 | Start, join or upgrade a lab in a folder | `/science-ultrapowers:initializing-a-research-lab` |

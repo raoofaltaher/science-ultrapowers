@@ -1,6 +1,6 @@
 # science-ultrapowers — contributor guide
 
-science-ultrapowers is a research-lab methodology for Claude Code: fourteen research roles, seven stages from Question to Publication (each ending in a stage approval), a DOI-verified evidence rule, a versioned artifact archive and lab memory, with migration from Claude Science. Claude Code is the only supported harness.
+science-ultrapowers is a research-lab methodology for Claude Code, Claude Chat and Cowork, Codex, and ChatGPT: fourteen research roles, seven stages from Question to Publication (each ending in a stage approval), a DOI-verified evidence rule, a versioned artifact archive and lab memory, with migration from Claude Science. See `docs/platforms.md` for the platform capabilities.
 
 ## Skills are code
 
@@ -17,9 +17,9 @@ science-ultrapowers is a research-lab methodology for Claude Code: fourteen rese
 - Runtime dependencies are bash (Git for Windows on Windows), node 22+ and the Python 3.11+ standard library only. No pip packages.
 - Nothing project-specific (no research-project paths, no decision ids) and nothing Claude-Science-specific.
 - No `CLAUDE.md` at the repository root. Claude Code does not load it from a plugin; instructions live in skills.
-- Nothing is ever written under `${CLAUDE_PLUGIN_ROOT}`.
+- Nothing is ever written under the installed plugin root.
 - No Git Large File Storage (LFS) in this repository.
-- `tests/claude-code/test-no-foreign-harness.sh` enforces these rules: no project-specific or Claude-Science-specific string (the design documents under `docs/science-ultrapowers/specs/` and `plans/` included), no other harness name or template remnant, no root `CLAUDE.md`, an executable bit on every script and hook in the index, and no Git LFS attribute. The runtime-dependency rule and the rule against writing under `${CLAUDE_PLUGIN_ROOT}` are reviewed by hand.
+- `tests/claude-code/test-no-foreign-harness.sh` enforces these rules: no project-specific or Claude-Science-specific string (the design documents under `docs/science-ultrapowers/specs/` and `plans/` included), no unsupported harness name or template remnant, no root `CLAUDE.md`, an executable bit on every script and hook in the index, and no Git LFS attribute. Review runtime dependencies and writes to the installed plugin root by hand. Keep host adapters under `platforms/` and build packages from tracked source.
 
 ## Windows
 
@@ -33,10 +33,11 @@ science-ultrapowers is a research-lab methodology for Claude Code: fourteen rese
 
 ## Releasing
 
-- `scripts/bump-version.sh <version>` updates both manifests.
+- `scripts/bump-version.sh <version>` updates both Claude manifests. The OpenAI packages inherit the plugin version when built.
 - Add a `## <version>` heading at the top of RELEASE-NOTES.md; `tests/claude-code/test-version-sync.sh` checks the manifests against it.
 - `scripts/bump-version.sh --check` reports drift.
 - The `User-Agent` strings of `verify_doi.py` and `search_openalex.py` carry the version; `tests/claude-code/test-version-sync.sh` checks them, and the bump script does not change them.
+- Build the ZIPs and publish the marketplace directories from the tagged source as `docs/platforms.md` describes.
 
 ## Changes
 

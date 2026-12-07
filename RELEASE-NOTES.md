@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.3.0 (2026-12-07)
+
+- Install the Claude marketplace in Claude Code, Claude on the web, and Claude Desktop. The release includes a Claude plugin ZIP for direct upload.
+- Install the native Codex marketplace in the command-line interface and local Codex in the ChatGPT desktop app. Project setup adds the lab instructions and fourteen native roles. The plugin carries session and memory hooks.
+- Import the ChatGPT workspace marketplace or install the skills-only package privately. The chat workflow works from supplied files and preserves evidence references, artifact versions, and pending independent reviews in a portable handover.
+- Build both marketplaces and release ZIPs from the same tracked lab source. See `docs/platforms.md` for install and update steps.
+
 ## 0.2.2 (2026-11-09)
 
 Two more init defects from the first upgrade of a real lab (issues 2 and 3).
