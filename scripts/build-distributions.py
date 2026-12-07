@@ -19,7 +19,7 @@ CODEX_ADAPTER = PurePosixPath('platforms/codex')
 CHAT_SKILL = PurePosixPath('skills/running-a-lab-in-chat')
 LAB_SKILL = PurePosixPath('skills/running-the-lab/SKILL.md')
 INIT_SKILL = PurePosixPath('skills/initializing-a-research-lab')
-ICON = './assets/science-ultrapowers-mark.svg'
+ICON = './assets/science-ultrapowers-icon.png'
 SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json'
 ROLE_DIGEST = '# science-ultrapowers body sha256: '
 PACKAGE_DIRS = {'agents', 'assets', 'hooks', 'output-styles', 'skills'}
@@ -204,6 +204,8 @@ def build(output: Path) -> None:
     cloud_market = root / 'chatgpt'
     cloud = cloud_market / 'plugins' / name
     claude = output / 'claude'
+    claude_icon = PurePosixPath(manifest['icon'])
+    icon = source(claude_icon, files).read_bytes()
     adapter = source(CODEX_ADAPTER / 'initializing-a-research-lab.md', files).read_text(encoding='utf-8')
     style = source(PurePosixPath('output-styles/scholarly-explanatory.md'), files).read_text(encoding='utf-8')
 
@@ -215,13 +217,16 @@ def build(output: Path) -> None:
         src = source(path, files)
         data = src.read_bytes()
         write(claude / path, data, mode)
-        if path.is_relative_to(CHAT_SKILL) or path in {PurePosixPath('LICENSE'), PurePosixPath(ICON)}:
+        if path.is_relative_to(CHAT_SKILL) or path == PurePosixPath('LICENSE'):
             write(cloud / path, data, mode)
         if path.parts[0] in {'skills', 'assets', 'agents', 'output-styles'} or path == PurePosixPath('LICENSE'):
             if path.name == 'SKILL.md':
                 data = local_skill(path, src.read_text(encoding='utf-8'), adapter)
             write(codex / path, data, mode)
 
+    write(claude / claude_icon, icon)
+    write(codex / ICON, icon)
+    write(cloud / ICON, icon)
     write_json(codex / '.codex-plugin/plugin.json', openai_manifest(manifest, local=True))
     write_json(cloud / 'plugin.json', openai_manifest(manifest, local=False))
     write(root / '.gitattributes', '* text=auto eol=lf\n')

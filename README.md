@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/science-ultrapowers-small.svg" alt="science-ultrapowers logo" width="420">
+  <img src=".claude-plugin/icon.png" alt="science-ultrapowers glass flask logo" width="168">
 </p>
 
 <p align="center">
