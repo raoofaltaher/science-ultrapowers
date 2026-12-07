@@ -50,54 +50,89 @@ Built from obra/superpowers v7.0.2 (MIT) as the template; see LICENSE.
 
 ## Install
 
-| Surface | Install through | Lab workspace |
-| --- | --- | --- |
-| Claude Code | Claude Git marketplace | Local project, roles and hooks |
-| Claude on the web or in the desktop Chat tab | Customize > Plugins > Add marketplace | Supplied files and handovers |
-| Claude Cowork | Customize > Plugins > Add marketplace | Roles, hooks and permitted project files |
-| Codex CLI or local Codex in the ChatGPT desktop app | Codex Git marketplace | Local project, roles and hooks |
-| ChatGPT on the web or desktop, in Chat or Work | Workspace Git import or private plugin ZIP | Supplied files and handovers |
+[Claude Code](#claude-code) · [Claude.ai and Claude Desktop](#claudeai-and-claude-desktop) · [Codex CLI and Codex in ChatGPT Desktop](#codex-cli-and-codex-in-chatgpt-desktop) · [ChatGPT.com and ChatGPT Desktop](#chatgptcom-and-chatgpt-desktop) · [Build a package](#build-a-package)
 
-See the [platform installation guide](docs/platforms.md) for the commands, packages and first-session steps. The steps below cover Claude Code.
+### Claude Code
 
-Register the marketplace, then install the plugin:
+Run these commands from your project folder to add the marketplace and enable the plugin for the project.
 
-```
+```bash
 claude plugin marketplace add raoofaltaher/science-ultrapowers
 claude plugin install science-ultrapowers@science-ultrapowers --scope project
 ```
 
-Inside a session, `/plugin marketplace add raoofaltaher/science-ultrapowers` and then `/plugin install science-ultrapowers@science-ultrapowers` do the same. Project scope records the plugin in the project, so everyone who opens it gets the lab.
+Use `/plugin` for interactive install and enable controls. Start a new session and ask Claude Code to initialize the lab. To use external services, choose the connectors during setup, approve `.mcp.json` when asked, and sign in with `/mcp`.
 
-To move an existing install to a new release, update the marketplace and then the plugin, and restart Claude Code:
+To update a project install, run the following commands and restart Claude Code. Ask the setup skill to review any lab changes.
 
-```
+```bash
 claude plugin marketplace update science-ultrapowers
-claude plugin update science-ultrapowers@science-ultrapowers
+claude plugin update science-ultrapowers@science-ultrapowers --scope project
 ```
 
-Inside a session, `/plugin marketplace update science-ultrapowers` and `/plugin update science-ultrapowers@science-ultrapowers` do the same. After an update, run `science-ultrapowers:initializing-a-research-lab` once in each lab: it shows what the new release adds or migrates, and applies it with `--yes`.
+### Claude.ai and Claude Desktop
 
-If your access to the repository comes through your own credentials, run `gh auth setup-git` once. Claude Code then updates the plugin in the background with those credentials.
+1. Open **Customize → Plugins → Add → Add marketplace → Add from a repository** and enter `raoofaltaher/science-ultrapowers`. In Cowork, open the **Cowork** tab first.
+2. Choose **science-ultrapowers** from that marketplace and select **Add**. For a file install, choose **Upload plugin** from the **Add** menu and select `science-ultrapowers-claude-<version>.zip`. [Release downloads](https://github.com/raoofaltaher/science-ultrapowers/releases/latest)
+3. In **Chat**, start a new chat and ask for a science-ultrapowers lab. Attach the records you want it to use. In **Cowork**, grant access to the project folder and ask it to open or initialize the lab.
 
-Requirements:
+### Codex CLI and Codex in ChatGPT Desktop
+
+Register the Codex marketplace in a terminal.
+
+```bash
+codex plugin marketplace add raoofaltaher/science-ultrapowers --ref openai-marketplace
+```
+
+- **Codex CLI.** Run `codex plugin add science-ultrapowers@science-ultrapowers`, or install it from `/plugins`. Start Codex in the project folder.
+- **Codex in ChatGPT Desktop.** Restart the app after registering the marketplace. In **Plugins**, choose the **science-ultrapowers** marketplace and install the plugin. Start a **local Codex** chat in your project folder.
+
+To enable session and memory reminders, review and trust the hooks using `/hooks` in the terminal or **Settings → Hooks** in the desktop app. Ask Codex to initialize the lab, review the proposed changes, and approve them. Start a new session in the trusted project to load the roles. To refresh the catalog, run `codex plugin marketplace upgrade science-ultrapowers`, then apply the plugin update in **Plugins**.
+
+### ChatGPT.com and ChatGPT Desktop
+
+For a personal install in **Chat** or **Work**, use an account with access to **Plugin Creator**.
+
+1. Download `science-ultrapowers-chatgpt-<version>.zip`. [Release downloads](https://github.com/raoofaltaher/science-ultrapowers/releases/latest)
+2. In a new Chat or Work conversation, select **@Plugin Creator**, attach the ZIP, and ask it to save the plugin privately in your account. [Build plugins in ChatGPT](https://learn.chatgpt.com/docs/build-plugins)
+3. Open **Plugins → Personal → Created by me** and install **science-ultrapowers**. Start a new Chat or Work session and ask to use the plugin. Attach a brief or lab handover if you have one.
+
+**For a team**, a workspace admin opens **Admin → Plugins → Add → Import marketplace**. Use the values below and authorize GitHub when prompted. Review the import results and set the installation policy to **Available** for the intended members. They can then install **science-ultrapowers** from their workspace tab in **Plugins**. [Workspace import guide](https://learn.chatgpt.com/docs/enterprise/plugin-management)
+
+| Field | Value |
+| --- | --- |
+| Source | `https://github.com/raoofaltaher/science-ultrapowers` |
+| Path | `chatgpt` |
+| Branch, tag, or commit | `openai-marketplace` |
+
+### Build a package
+
+Maintainers can build both upload ZIPs and the OpenAI marketplace folders from a clean release checkout. Choose an empty output directory outside the checkout. [Release build and publishing steps](docs/platforms.md#release-packages)
+
+```bash
+python scripts/build-distributions.py ../science-ultrapowers-dist
+```
+
+Upload the matching ZIP using the steps above. For a local Codex build, run `codex plugin marketplace add ../science-ultrapowers-dist/marketplaces` and select the plugin from that marketplace.
+
+### Local requirements
 
 - Git for Windows, or bash on macOS and Linux.
 - Python 3.11 or later. The scripts use the standard library only.
-- node 22 or later.
-- git-lfs, for the artifact archives of your projects.
+- Node.js 22 or later.
+- Git Large File Storage (LFS) for large project artifacts.
 - PowerShell 7 (`pwsh`), only for the optional environment script `setup_lab_env.ps1`.
 - `jq`, for development of the plugin only.
 
 ## Your first session
 
-The examples below use Claude Code in a project folder. In Codex, initialize the project from the local plugin to load its role files. In a chat, ask to use `science-ultrapowers:running-a-lab-in-chat` and give it the records needed for the next task. [Platform installation guide](docs/platforms.md)
+In a local project, use the examples below to open or start a lab. In Claude Chat or ChatGPT Chat and Work, ask to use `science-ultrapowers:running-a-lab-in-chat` and supply the records needed for the next task. [Platform details](docs/platforms.md)
 
-**Nothing to type to begin.** The plugin registers a session-start hook. When you open Claude Code in a project where it is installed, the hook loads the session primer (`science-ultrapowers:using-science-ultrapowers`) before your first message: Claude then knows the folder is a lab, which skill handles which situation, and that every session opens with a session opening. You never pick a role or a skill yourself. You say what you have in hand, the primer routes it to the right track, and the lead session acts as the Research Project Manager and assigns the roles. Your part is to answer its questions and to make the approvals the stages reserve for you.
+The session-start hook loads the primer `science-ultrapowers:using-science-ultrapowers` in Claude Code and in local Codex after you trust the hook. Say what you have in hand. The lead session chooses the track, assigns the roles, and presents the decisions that need your approval.
 
 ### Continue a project that has a lab
 
-Open Claude Code in the project root and ask for the session opening:
+Open the project root in Claude Code or local Codex, or grant Cowork access to the project folder. Ask for the session opening.
 
 ```
 Open the session: where does the project stand, and what is the recommended next action?
@@ -113,7 +148,7 @@ The close note is written and the next session opens from it. You can stop at an
 
 ### Start a new project from an idea
 
-Install the plugin in the new folder (a git repository) as [Install](#install) shows, open Claude Code there, and say what you have:
+Open a new local project using the [setup for your client](#install) and say what you have.
 
 ```
 I have an idea for a paper: <one or two sentences>. Start the research lab here and frame the question.
@@ -121,11 +156,11 @@ I have an idea for a paper: <one or two sentences>. Start the research lab here 
 
 The folder has no `research_lab/`, so `science-ultrapowers:initializing-a-research-lab` runs first. It asks once for the lab's name, the connectors, the restricted folders and the track (say "the idea track" for a paper that starts from an idea, or "the whole lab" when you will run experiments here), shows its plan, and writes after your yes. Then the idea track, `science-ultrapowers:framing-a-research-question`, holds a dialogue of one question per message: the phenomenon, the population and the unit of analysis, the comparison, and the decision the answer will change. It writes two or three framings with their contribution relative to prior work, the hypothesis record, and the survey of prior work with every source verified by DOI, and it ends at the Question approval: yours first, then the Academic Supervisor's. No outcome is loaded, computed, fitted or plotted before that approval. After it, the work goes to the study track (a dataset and experiments), the literature track (a survey), or a pilot and feasibility study when nobody knows yet whether the method runs.
 
-What stays with you in a new project: fill `research_lab/project/PROJECT_BRIEF.md`, approve `.mcp.json` and sign in to the connectors with `/mcp`, and approve or return the hypothesis record.
+Fill `research_lab/project/PROJECT_BRIEF.md` and approve or return the hypothesis record. Set up any external services you need using [the connector steps for your client](#connectors).
 
 ### The commands, when you want to steer
 
-Plain words are enough; every skill is also a slash command, `/science-ultrapowers:<skill>`.
+Ask for the task in plain words on any supported client. In Claude Code, you can also use these slash commands.
 
 | Situation | Command |
 |---|---|
@@ -145,7 +180,7 @@ The other skills (the DOI verifier, the findings log, the artifact archive, lab 
 
 ## Start a lab
 
-Ask for a research lab in a project, or ask for research work in a folder that has no `research_lab/`. The `science-ultrapowers:initializing-a-research-lab` skill takes over.
+In a session with access to your project folder, ask to start a research lab. The `science-ultrapowers:initializing-a-research-lab` skill takes over. For a chat with supplied files, start with `science-ultrapowers:running-a-lab-in-chat`.
 
 It asks once:
 
@@ -157,20 +192,17 @@ It asks once:
 - whether to write permission rules, default no;
 - whether you want a minimal lab for one track instead of the full lab (`--track idea|literature|review|writing|dissemination`, repeatable; see [Tracks](#tracks)).
 
-It then writes only what the project lacks, and never overwrites a file:
+The setup plan lists the project records and client settings it will create or refresh.
 
-- `research_lab/`: the project brief, the findings log, the key results table, the source table, the decision log, the work plan, the templates, the artifact archive and lab memory;
-- the Scholarly Explanatory output style, in `.claude/output-styles/scholarly-explanatory.md` (see [Scholarly output style](#scholarly-output-style));
-- a lab section in `CLAUDE.md` (`.claude/CLAUDE.md` if that is the only one);
-- `.mcp.json`, when you chose connectors;
-- the lines the lab needs in `.gitattributes` and `.gitignore`;
-- `research_lab/lab.json`, which records the lab's name, roles, thresholds and connectors.
+- **Shared lab records.** `research_lab/` holds the project brief, findings, sources, decisions, plans, templates, artifact archive, memory, and `lab.json`. Setup also adds the required Git settings to `.gitattributes` and `.gitignore`.
+- **Claude Code.** Setup adds a lab section in `CLAUDE.md`, the scholarly output style in `.claude/output-styles/`, and `.mcp.json` when you choose connectors. It uses `.claude/CLAUDE.md` if that is the sole project instructions file.
+- **Codex.** Setup adds a lab section to the active `AGENTS.md` or `AGENTS.override.md` and installs the fourteen roles in `.codex/agents/`. It reports role files with local edits for you to review.
 
 The script first prints its plan. You read it, and it writes only after your yes. A re-run adds what is new and updates `lab.json`.
 
 A lab begun with release 0.1 is migrated by running `science-ultrapowers:initializing-a-research-lab` again. The skill shows its plan first. It renames the folders and files, rewrites the headers and status words, adds the `Basis` column to the findings log (existing rows read `exploratory`) and the `Input checksums` column to the experiment register (existing rows stay empty), and writes `research_lab/migration/HANDOVER_SUMMARY.md`. Release 0.2.0 renamed the agent ids and two JSON keys; [RELEASE-NOTES.md](RELEASE-NOTES.md) lists them.
 
-After the write, fill in `research_lab/project/PROJECT_BRIEF.md`, approve `.mcp.json` when Claude Code asks, then sign in to each connector with `/mcp`. The environment script (`setup_lab_env.ps1`) prepares the figure and poster tools and the Jev key. You see its `-DryRun` output first, and you run it yourself. It asks before each change.
+After setup, fill in `research_lab/project/PROJECT_BRIEF.md` and connect the services you chose. The environment script (`setup_lab_env.ps1`) prepares the figure and poster tools and the Jev key. You see its `-DryRun` output first, and you run it yourself. It asks before each change. [Connectors](#connectors)
 
 ## Continue from Claude Science
 
@@ -390,6 +422,20 @@ Each carries a lab addendum, its upstream license and a `PROVENANCE.md` that rec
 
 ## Connectors
 
+Choose and authorize external services in the client that runs the lab.
+
+| Client | Connect a service |
+| --- | --- |
+| Claude Code | Choose connectors during lab setup, approve the project configuration, and sign in with `/mcp` when prompted. |
+| Claude.ai and Claude Desktop | Open **Customize → Connectors**, select the service, and follow its sign-in prompts. |
+| Codex CLI | Run `codex mcp add <name> --url <server-url>` for a remote server. For OAuth sign-in, run `codex mcp login <name>`. |
+| Codex in ChatGPT Desktop | Open **Settings → MCP servers → Add server**. Save the configuration, select **Restart**, and select **Authenticate** when prompted. |
+| ChatGPT Chat and Work | Find the app in **Plugins** and follow its **Connect** or sign-in prompts. |
+
+[Claude connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) · [Codex server setup](https://developers.openai.com/codex/mcp) · [ChatGPT app connections](https://help.openai.com/en/articles/11487775-connectors-in-chatgpt)
+
+### Claude Code connector catalog
+
 The catalog is `skills/initializing-a-research-lab/connectors.json`. Choose connectors when you start a lab (`--connectors science,<id>,...`).
 
 - **The science set**, six http servers, written to `.mcp.json` on request: Firecrawl, PubMed, bioRxiv, ChEMBL, Clinical Trials and Microsoft Learn. Sign in with `/mcp` if a server asks.
@@ -419,6 +465,6 @@ The disclosure check (`tests/claude-code/test-no-foreign-harness.sh`) also reads
 
 ## License
 
-The source is published under the license in `LICENSE`. It is source-available, not open source: you may install the plugin in Claude Code and use it, and the files it writes into your projects are yours. The template and the adopted skills keep their own licenses, listed in `LICENSE` and in each skill's folder.
+The license permits personal installation and use on the supported platforms. The files the plugin writes into your projects are yours. The template and adopted skills keep the licenses listed in `LICENSE` and in each skill's folder. [License](LICENSE)
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report, ask and suggest, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for how we behave.
