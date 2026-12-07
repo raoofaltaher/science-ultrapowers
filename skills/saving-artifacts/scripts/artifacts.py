@@ -16,7 +16,7 @@ Usage:
         [--description T] [--no-stage] [--force] [--inputs ID_OR_PATH ...]
 
     --inputs takes one or more values; put it after the files or repeat it.
-    --force saves a file that looks like a secret (.env*, *.pem, id_*, under .git/, .claude/,
+    --force saves a file that looks like a secret (.env*, *.pem, id_*, under .git/, .claude/, .codex/,
     .venv-lab-skills/) or that git ignores.
 
     python artifacts.py search [TEXT] [--include-intermediate]
@@ -83,7 +83,7 @@ GITATTRIBUTES_HEADER = (
     "*.jsonl text eol=lf",
 )
 SECRET_NAME_PATTERNS = (".env*", "*.pem", "id_*")
-SECRET_FOLDERS = (".git", ".claude", ".venv-lab-skills")
+SECRET_FOLDERS = (".git", ".claude", ".codex", ".venv-lab-skills")
 LFS_ATTRIBUTES = "filter=lfs diff=lfs merge=lfs -text"
 _LFS_ATTRIBUTE_SET = frozenset(LFS_ATTRIBUTES.split())
 MARKER_RE = re.compile(r"\{\{artifact:([A-Za-z0-9_-]+)\}\}")

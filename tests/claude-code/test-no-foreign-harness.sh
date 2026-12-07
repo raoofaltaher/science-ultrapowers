@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The plugin carries no other harness, no template remnant, no removed skill,
+# The plugin mentions only supported harnesses, no template remnant, no removed skill,
 # no project-specific or Claude-Science-specific string (the design documents
 # under docs/science-ultrapowers/specs/ and plans/ are scanned too), valid skill names, no root CLAUDE.md, no Git LFS attribute, and
 # an executable bit on every script and hook.
@@ -20,7 +20,10 @@ report() { [ -z "$2" ] || { echo "$1:"; echo "$2"; fail=1; }; }
 # The one allowed mention of the template: the README credit line.
 credit='^README\.md:[0-9]+:Built from obra/superpowers v7\.0\.2 \(MIT\) as the template'
 # Other harnesses and template remnants (unambiguous tokens, any case).
-report "other harness or template remnant" "$(scan -i 'superpowers:|obra/|codex|gemini|opencode|hermes|antigravity|kimi|\.pi/|jesse vincent|prime radiant|primeradiant' | grep -v -E "$credit" || true)"
+report "other harness or template remnant" "$(scan -i 'superpowers:|obra/|gemini|opencode|hermes|antigravity|kimi|\.pi/|jesse vincent|prime radiant|primeradiant' | grep -v -E "$credit" || true)"
+# A supported host can be named in its adapter, setup script, distribution builder and user guides.
+codex_paths='^(README\.md|AGENTS\.md|CONTRIBUTING\.md|docs/(testing|platforms)\.md|scripts/build-distributions\.py|skills/(initializing-a-research-lab/scripts/init_lab\.py|migrating-from-claude-science/scripts/migrate_claude_science\.py|saving-artifacts/scripts/artifacts\.py)):[0-9]+:|^platforms/codex/'
+report "Codex name outside its integration" "$(scan -i 'codex' | grep -v -E "$codex_paths" || true)"
 # Product names that are also English words: match the product spelling only.
 report "other harness product name" "$(scan '' '\bCursor\b|\bMuse\b|\bDevin\b|\.cursor-plugin|\.muse-plugin|\.devin-plugin|CURSOR_|MUSE_|DEVIN_')"
 # Skills this plugin removed.

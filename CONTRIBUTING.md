@@ -2,7 +2,7 @@
 
 Thank you for helping improve science-ultrapowers.
 
-This repository is source-available, not open source. The code is public so you can see what you install, but every right in it belongs to the repository owner. Read [LICENSE](LICENSE): you may install the plugin in Claude Code and use it, and nothing else.
+This repository makes the source available for inspection. The license grants personal installation and use on supported platforms. [License](LICENSE) · [Supported platforms](docs/platforms.md)
 
 ## How you can help
 
@@ -21,7 +21,7 @@ Ideas and reports submitted in issues and discussions may be used by the reposit
 
 A report is easiest to act on when it names:
 
-- the plugin version (`.claude-plugin/plugin.json`) and the Claude Code version (`claude --version`);
+- the plugin version, the platform, and the client version when available;
 - your operating system and shell;
 - the skill or agent involved, and the message you sent;
 - what you expected, and which rule in the skill or in `AGENTS.md` was not followed;
@@ -48,7 +48,7 @@ These rules apply to the repository owner's own work. [AGENTS.md](AGENTS.md) hol
 - Runtime dependencies are bash, node 22 or later and the Python 3.11 standard library. No pip packages and no Git Large File Storage (LFS).
 - The plugin holds nothing project-specific and nothing that belongs to the tool it was migrated from. `tests/claude-code/test-no-foreign-harness.sh` enforces this.
 - The repository owner's own project strings, which the disclosure check must never find in a tracked file, live in `tests/private-strings.txt`. That file is git-ignored; `tests/private-strings.example` shows its form.
-- Nothing is ever written under `${CLAUDE_PLUGIN_ROOT}`, and there is no `CLAUDE.md` at the repository root.
+- Nothing is ever written under the installed plugin root. The repository has no root `CLAUDE.md`.
 - Versions change only through `scripts/bump-version.sh <version>`, with a matching `## <version>` heading at the top of `RELEASE-NOTES.md`. `scripts/bump-version.sh --check` reports drift.
 - One problem per change.
 

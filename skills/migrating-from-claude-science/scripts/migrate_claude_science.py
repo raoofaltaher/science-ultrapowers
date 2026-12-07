@@ -1223,11 +1223,15 @@ def load_artifacts():
             raise MigrationError("cannot load the artifact archive script: " + str(path))
         module = importlib.util.module_from_spec(spec)
         sys.modules[_STORE_MODULE_NAME] = module
+        prior_bytecode_setting = sys.dont_write_bytecode
         try:
+            sys.dont_write_bytecode = True
             spec.loader.exec_module(module)
         except (OSError, SyntaxError, ImportError) as exc:
             del sys.modules[_STORE_MODULE_NAME]
             raise MigrationError("cannot load the artifact archive script " + str(path) + ": " + str(exc))
+        finally:
+            sys.dont_write_bytecode = prior_bytecode_setting
     _store_module = module
     return module
 
@@ -1617,6 +1621,10 @@ CONNECTORS_JSON = PLUGIN_ROOT / "skills" / "initializing-a-research-lab" / "conn
 MEMORY_LINT = PLUGIN_ROOT / "skills" / "remembering-for-the-lab" / "scripts" / "memory-lint.mjs"
 INIT_LAB_COMMAND = 'python "${CLAUDE_PLUGIN_ROOT}/skills/initializing-a-research-lab/scripts/init_lab.py"'
 
+
+def uses_codex_manifest():
+    return (PLUGIN_ROOT / ".codex-plugin/plugin.json").is_file()
+
 DONE_STATUSES = frozenset({
     "done", "closed", "completed", "fulfilled", "approved", "declined", "unavailable",
     "cancelled", "superseded",
@@ -1934,8 +1942,16 @@ def write_connectors(conn, data_dir, project, lab, *, write=True):
             action,
         ))
 
-    command = INIT_LAB_COMMAND + ' --name "' + _shell_text(project["name"]) + '"'
-    if mcp_ids:
+    uses_codex = uses_codex_manifest()
+    if uses_codex:
+        for index, row in enumerate(rows):
+            if row[-1].startswith("add with init") or row[-1].startswith("unmapped"):
+                rows[index] = (*row[:-1], "review for native connector setup")
+            elif row[-1].startswith("reachable through"):
+                rows[index] = (*row[:-1], "requires the original account connection")
+        tail = ["Review eligible connectors with the researcher before adding them in the host.", ""]
+    elif mcp_ids:
+        command = INIT_LAB_COMMAND + ' --name "' + _shell_text(project["name"]) + '"'
         command += " --connectors " + ",".join(sorted(mcp_ids))
         tail = ["Run this to add the mapped servers to the lab project:", "", _fenced(command), ""]
     else:
@@ -1947,7 +1963,8 @@ def write_connectors(conn, data_dir, project, lab, *, write=True):
         "Each directory server attached to a Claude Science profile, resolved against its directory "
         "cache and mapped to the connector catalog of the plugin.", "",
     ]
-    out += (_table(["server", "name", "backend url", "auth", "agents", "Claude Code"], rows) if rows
+    column = "next action" if uses_codex else "Claude Code"
+    out += (_table(["server", "name", "backend url", "auth", "agents", column], rows) if rows
             else ["No directory server is attached."]) + [""] + tail
     if write:
         _write_text(lab / "migration" / "CONNECTORS.md", "\n".join(out))
@@ -2135,15 +2152,17 @@ def write_permissions(org_dir, project, lab, *, write=True):
     report.source += report.other_projects
     report.domains = sorted(domains)
 
-    command = INIT_LAB_COMMAND + ' --name "' + _shell_text(project["name"]) + '" --permissions'
-    command += "".join(" --allow-domain " + d for d in report.domains)
-    out += [
-        "## Next", "",
-        "The migration writes no settings file.", "",
-        "Run this to write the domain rules into a project .claude/settings.json (init writes it only "
-        "when none exists, and otherwise prints the rules for you to merge):", "",
-        _fenced(command), "",
-    ]
+    out += ["## Next", "", "The migration writes no settings file.", ""]
+    if uses_codex_manifest():
+        out += ["Keep these grants as a reference. Review the host's permission settings with the researcher.", ""]
+    else:
+        command = INIT_LAB_COMMAND + ' --name "' + _shell_text(project["name"]) + '" --permissions'
+        command += "".join(" --allow-domain " + d for d in report.domains)
+        out += [
+            "Run this to write the domain rules into a project .claude/settings.json (init writes it only "
+            "when none exists, and otherwise prints the rules for you to merge):", "",
+            _fenced(command), "",
+        ]
     if write:
         _write_text(lab / "migration" / "PERMISSIONS.md", "\n".join(out))
     return report
