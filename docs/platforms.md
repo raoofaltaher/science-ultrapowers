@@ -34,6 +34,8 @@ Ask for the setup or upgrade plan before applying it. Setup uses the shared `res
 
 To refresh the catalog, run `codex plugin marketplace upgrade science-ultrapowers`. Update the local plugin from the Plugins view if it offers an update, then start a new session and review any changed hooks. Local helper scripts use Python 3.11 or later, Node.js 22 or later, and Bash for the bundled shell workflows. The lab project needs Git Large File Storage (LFS) to archive files above its configured threshold.
 
+If Git for Windows reports `Filename too long` while adding the marketplace, use a shorter Codex home path or enable `core.longpaths` in the Git configuration for your client.
+
 ## ChatGPT on the web and the ChatGPT desktop app
 
 For a workspace, an admin can import the native cloud marketplace. Open **Admin → Plugins → Add → Import marketplace** and enter these values.

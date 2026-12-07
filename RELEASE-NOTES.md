@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.3.1 (2026-12-07)
+
+- Keep line endings in the generated Git marketplace so Bash helpers run after a Windows checkout with automatic line-ending conversion enabled.
+
 ## 0.3.0 (2026-12-07)
 
 - Install the Claude marketplace in Claude Code, Claude on the web, and Claude Desktop. The release includes a Claude plugin ZIP for direct upload.
