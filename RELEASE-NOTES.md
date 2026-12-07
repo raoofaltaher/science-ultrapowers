@@ -2,7 +2,24 @@
 
 ## 0.3.1 (2026-12-07)
 
-- Keep line endings in the generated Git marketplace so Bash helpers run after a Windows checkout with automatic line-ending conversion enabled.
+Install science-ultrapowers through the native plugin tools in Claude, Codex, and ChatGPT. The packages share the lab's seven stages, DOI evidence checks, and independent review rules.
+
+### Install on your platform
+
+| Platform | Get started |
+| --- | --- |
+| Claude Code | [Add the Claude marketplace and enable the plugin in a project](https://github.com/raoofaltaher/science-ultrapowers/blob/main/README.md#claude-code). |
+| Claude.ai, Claude Desktop, and Cowork | [Add the marketplace in Claude](https://github.com/raoofaltaher/science-ultrapowers/blob/main/README.md#claudeai-and-claude-desktop) or [download the Claude plugin ZIP](https://github.com/raoofaltaher/science-ultrapowers/releases/download/v0.3.1/science-ultrapowers-claude-0.3.1.zip). |
+| Codex CLI and Codex in ChatGPT Desktop | [Register the Codex marketplace, install the plugin, and review its hooks](https://github.com/raoofaltaher/science-ultrapowers/blob/main/README.md#codex-cli-and-codex-in-chatgpt-desktop). |
+| ChatGPT.com and ChatGPT Desktop in Chat or Work | [Set up a private or workspace install](https://github.com/raoofaltaher/science-ultrapowers/blob/main/README.md#chatgptcom-and-chatgpt-desktop). For a private install, [download the ChatGPT plugin ZIP](https://github.com/raoofaltaher/science-ultrapowers/releases/download/v0.3.1/science-ultrapowers-chatgpt-0.3.1.zip). |
+
+### What to expect
+
+- **Local projects.** Initialize the lab to work with fourteen research roles, a versioned artifact archive, and lab memory. Claude Code and local Codex use session and memory hooks.
+- **Chat sessions.** Supply your research records to carry evidence, artifact versions, and pending independent reviews into a new session.
+- **Windows checkout fix.** The Git marketplace preserves the line endings Bash helpers need when Git for Windows has automatic line-ending conversion enabled.
+
+[Platform support changes](https://github.com/raoofaltaher/science-ultrapowers/pull/4) · [Windows checkout fix](https://github.com/raoofaltaher/science-ultrapowers/pull/5)
 
 ## 0.3.0 (2026-12-07)
 
