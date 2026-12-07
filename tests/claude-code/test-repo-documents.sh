@@ -5,9 +5,10 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 fail=0
 bad() { echo "FAIL: $1"; fail=1; }
+logo=$(python -c "import json,sys; print(json.load(open(sys.argv[1], encoding='utf-8'))['icon'].removeprefix('./'))" .claude-plugin/plugin.json)
 
 for f in README.md LICENSE CONTRIBUTING.md CODE_OF_CONDUCT.md RELEASE-NOTES.md \
-  assets/science-ultrapowers-small.svg \
+  "$logo" \
   .github/ISSUE_TEMPLATE/bug_report.md .github/ISSUE_TEMPLATE/feature_request.md \
   .github/ISSUE_TEMPLATE/config.yml .github/PULL_REQUEST_TEMPLATE.md \
   .github/CODEOWNERS .github/workflows/ci.yml; do
@@ -23,8 +24,7 @@ if [ -f README.md ]; then
   grep -qF 'Scholarly Explanatory' README.md || bad "README.md does not name Scholarly Explanatory"
   grep -qE '^Built from obra/superpowers v7\.0\.2 \(MIT\) as the template' README.md \
     || bad "README.md lacks the template credit line"
-  grep -qF 'assets/science-ultrapowers-small.svg' README.md \
-    || bad "README.md does not reference assets/science-ultrapowers-small.svg"
+  grep -qF "src=\"$logo\"" README.md || bad "README.md does not display $logo"
   for l in 'discussions/new?category=q-a' 'discussions/new?category=ideas' \
     'discussions/new?category=show-and-tell' 'issues/new/choose' 'discussions'; do
     grep -qF "$l" README.md || bad "README.md lacks the link: $l"
@@ -71,16 +71,18 @@ if [ -f RELEASE-NOTES.md ]; then
   ! grep -qi 'unreleased' RELEASE-NOTES.md || bad "RELEASE-NOTES.md still says unreleased"
 fi
 
-svg=assets/science-ultrapowers-small.svg
-if [ -f "$svg" ]; then
-  python -c "import xml.dom.minidom,sys; xml.dom.minidom.parse(sys.argv[1])" "$svg" 2>/dev/null \
-    || bad "$svg is not well-formed XML"
-  grep -qF 'viewBox="0 0 420 80"' "$svg" || bad "$svg does not declare viewBox=\"0 0 420 80\""
-  ! grep -q '<image' "$svg" || bad "$svg contains <image"
-  ! sed 's#xmlns="http://www.w3.org/2000/svg"##g' "$svg" | grep -q 'http' \
-    || bad "$svg has an http reference other than the xmlns"
-  ! grep -q '@import' "$svg" || bad "$svg contains @import"
-  ! grep -q 'font-face' "$svg" || bad "$svg contains font-face"
+if [ -f "$logo" ]; then
+  python - "$logo" <<'PY' || bad "$logo must be a square RGBA PNG between 512 and 2048 pixels"
+import struct
+import sys
+
+with open(sys.argv[1], "rb") as image:
+    header = image.read(33)
+assert header[:16] == b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+width, height = struct.unpack_from(">II", header, 16)
+assert 512 <= width == height <= 2048
+assert header[25] == 6  # RGBA color type
+PY
 fi
 
 [ "$(python -c "import json,sys; print(json.load(open(sys.argv[1], encoding='utf-8')).get('license', ''))" .claude-plugin/plugin.json)" != "MIT" ] \

@@ -44,6 +44,8 @@ class Distributions(unittest.TestCase):
         cls.version = read_json(ROOT / ".claude-plugin/plugin.json")["version"]
 
     def test_marketplace_targets_and_zip_containment(self):
+        claude_manifest = read_json(ROOT / ".claude-plugin/plugin.json")
+        icon = (ROOT / claude_manifest["icon"]).read_bytes()
         for market, package in ((self.market, self.local), (self.market / "chatgpt", self.cloud)):
             entries = read_json(market / ".agents/plugins/marketplace.json")["plugins"]
             self.assertEqual([entry["name"] for entry in entries], [NAME])
@@ -58,7 +60,7 @@ class Distributions(unittest.TestCase):
                 interface = manifest["extensions"]["com.openai"]["interface"]
             self.assertEqual((manifest["name"], manifest["version"]), (NAME, self.version))
             for key in ("logo", "composerIcon"):
-                self.assertTrue((package / interface[key]).is_file())
+                self.assertEqual((package / interface[key]).read_bytes(), icon)
 
         for host in ("claude", "chatgpt"):
             filename = self.release / f"{NAME}-{host}-{self.version}.zip"
@@ -75,8 +77,14 @@ class Distributions(unittest.TestCase):
                     self.assertEqual(archive.getinfo("hooks/run-hook.cmd").external_attr >> 16, 0o100755)
                     self.assertIn(".claude-plugin/plugin.json", names)
                     self.assertIn("agents/academic-supervisor.md", names)
+                    packaged_manifest = json.loads(archive.read(".claude-plugin/plugin.json"))
+                    self.assertEqual(archive.read(packaged_manifest["icon"].removeprefix("./")), icon)
                 else:
                     self.assertIn("plugin.json", names)
+                    packaged_manifest = json.loads(archive.read("plugin.json"))
+                    packaged_interface = packaged_manifest["extensions"]["com.openai"]["interface"]
+                    for key in ("logo", "composerIcon"):
+                        self.assertEqual(archive.read(packaged_interface[key].removeprefix("./")), icon)
                     self.assertFalse(any(name.startswith(("hooks/", "agents/", ".claude-plugin/", ".codex-plugin/")) for name in names))
                     self.assertFalse(any(Path(name).suffix in {".py", ".sh", ".mjs", ".cmd"} for name in names))
 

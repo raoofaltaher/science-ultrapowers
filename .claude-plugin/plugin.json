@@ -1,7 +1,8 @@
 {
   "name": "science-ultrapowers",
   "description": "Research lab workflows for Claude with fourteen research roles, seven stages from Question to Publication, DOI-verified evidence, a versioned artifact archive and lab memory",
-  "version": "0.3.1",
+  "version": "0.3.2",
+  "icon": "./.claude-plugin/icon.png",
   "author": {
     "name": "RAOOF A."
   },
