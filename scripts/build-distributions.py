@@ -224,6 +224,7 @@ def build(output: Path) -> None:
 
     write_json(codex / '.codex-plugin/plugin.json', openai_manifest(manifest, local=True))
     write_json(cloud / 'plugin.json', openai_manifest(manifest, local=False))
+    write(root / '.gitattributes', '* text=auto eol=lf\n')
     for market_root in (root, cloud_market):
         write_json(market_root / '.agents/plugins/marketplace.json', marketplace(name))
 

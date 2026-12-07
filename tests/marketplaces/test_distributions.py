@@ -2,6 +2,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -89,6 +90,23 @@ class Distributions(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError) as failure:
             python(script, other)
         self.assertIn("empty", failure.exception.stderr)
+
+    def test_git_checkout_preserves_bash_line_endings(self):
+        checkout = self.work / "marketplace with CRLF enabled"
+        helper = self.local / "skills/systematic-debugging/find-polluter.sh"
+        relative = helper.relative_to(self.market)
+        destination = checkout / relative
+        destination.parent.mkdir(parents=True)
+        destination.write_bytes(helper.read_bytes())
+        attributes = self.market / ".gitattributes"
+        if attributes.is_file():
+            shutil.copyfile(attributes, checkout / ".gitattributes")
+        git = ["git", "-C", str(checkout), "-c", "core.autocrlf=true"]
+        for args in (["init", "-q"], ["add", "."]):
+            subprocess.run([*git, *args], check=True, capture_output=True)
+        destination.unlink()
+        subprocess.run([*git, "checkout-index", "--", relative.as_posix()], check=True, capture_output=True)
+        self.assertEqual(destination.read_bytes().count(b"\r\n"), 0)
 
     def test_project_roles_and_shared_records(self):
         with tempfile.TemporaryDirectory(prefix="science lab ") as folder:
