@@ -1,0 +1,39 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "science-ultrapowers",
+  "version": "0.3.0",
+  "author": {
+    "name": "RAOOF A."
+  },
+  "homepage": "https://github.com/raoofaltaher/science-ultrapowers",
+  "repository": "https://github.com/raoofaltaher/science-ultrapowers",
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": [
+    "research",
+    "science",
+    "skills",
+    "evidence",
+    "preregistration",
+    "reproducibility",
+    "research-lab",
+    "workflows"
+  ],
+  "description": "Run a research workflow with supplied files, traceable evidence, independent review requests and portable handovers.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "science-ultrapowers",
+        "shortDescription": "Research lab workflows",
+        "longDescription": "Run a research workflow with supplied files, traceable evidence, independent review requests and portable handovers.",
+        "developerName": "RAOOF A.",
+        "category": "Productivity",
+        "websiteURL": "https://github.com/raoofaltaher/science-ultrapowers",
+        "defaultPrompt": [
+          "Start a science-ultrapowers lab in this chat and help me frame the research question."
+        ],
+        "composerIcon": "./assets/science-ultrapowers-mark.svg",
+        "logo": "./assets/science-ultrapowers-mark.svg"
+      }
+    }
+  }
+}

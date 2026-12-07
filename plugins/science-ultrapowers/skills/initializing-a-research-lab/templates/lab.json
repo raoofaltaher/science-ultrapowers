@@ -1,0 +1,57 @@
+{
+  "name": "{{NAME}}",
+  "shortName": "{{SHORT_NAME}}",
+  "description": "{{DESCRIPTION}}",
+  "pluginVersion": "{{PLUGIN_VERSION}}",
+  "scaffoldedAt": "{{DATE}}",
+  "roles": {
+    "academic-paper-author": true,
+    "academic-reviewer": true,
+    "academic-supervisor": true,
+    "citation-reference-auditor": true,
+    "data-evaluation-researcher": true,
+    "decision-systems-specialist": true,
+    "documentation-writer": true,
+    "findings-records-curator": true,
+    "lab-experiments-lead": true,
+    "literature-researcher": true,
+    "methods-innovation-researcher": true,
+    "research-engineer": true,
+    "research-project-manager": true,
+    "scientific-peer-reviewer": true
+  },
+  "idPrefixes": {
+    "FND": "finding",
+    "HYP": "hypothesis",
+    "EVR": "evidence record",
+    "REV": "review",
+    "ADV": "adversarial review",
+    "REQ": "request",
+    "DEC": "decision",
+    "TASK": "task",
+    "MTH": "method proposal",
+    "RSK": "risk",
+    "EXP": "experiment",
+    "ADH": "protocol-adherence review"
+  },
+  "lfs": {
+    "thresholdMB": 10,
+    "budgetWarnMB": 800
+  },
+  "memory": {
+    "indexBudget": 150
+  },
+  "tracks": [],
+  "preregistration": {
+    "registrationTrailer": "Preregistration",
+    "timestampTrailer": "Preregistration-Timestamp"
+  },
+  "connectors": [],
+  "scope": {
+    "restrictedFolders": []
+  },
+  "claudeScience": null,
+  "permissions": {
+    "written": false
+  }
+}

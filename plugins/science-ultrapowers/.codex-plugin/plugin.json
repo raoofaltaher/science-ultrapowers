@@ -1,0 +1,40 @@
+{
+  "name": "science-ultrapowers",
+  "version": "0.3.0",
+  "author": {
+    "name": "RAOOF A."
+  },
+  "homepage": "https://github.com/raoofaltaher/science-ultrapowers",
+  "repository": "https://github.com/raoofaltaher/science-ultrapowers",
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": [
+    "research",
+    "science",
+    "skills",
+    "evidence",
+    "preregistration",
+    "reproducibility",
+    "research-lab",
+    "workflows"
+  ],
+  "description": "Run a research lab in a local project with native roles, session hooks, DOI checks and a versioned archive.",
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "science-ultrapowers",
+    "shortDescription": "Research lab workflows",
+    "longDescription": "Run a research lab in a local project with native roles, session hooks, DOI checks and a versioned archive.",
+    "developerName": "RAOOF A.",
+    "category": "Productivity",
+    "websiteURL": "https://github.com/raoofaltaher/science-ultrapowers",
+    "defaultPrompt": [
+      "Open the lab session in this project and show the next stage approval."
+    ],
+    "composerIcon": "./assets/science-ultrapowers-mark.svg",
+    "logo": "./assets/science-ultrapowers-mark.svg",
+    "capabilities": [
+      "Read",
+      "Write"
+    ]
+  }
+}
