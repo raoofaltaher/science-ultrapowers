@@ -1,6 +1,6 @@
 {
   "name": "science-ultrapowers",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "author": {
     "name": "RAOOF A."
   },
@@ -30,8 +30,8 @@
     "defaultPrompt": [
       "Open the lab session in this project and show the next stage approval."
     ],
-    "composerIcon": "./assets/science-ultrapowers-mark.svg",
-    "logo": "./assets/science-ultrapowers-mark.svg",
+    "composerIcon": "./assets/science-ultrapowers-icon.png",
+    "logo": "./assets/science-ultrapowers-icon.png",
     "capabilities": [
       "Read",
       "Write"
