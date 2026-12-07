@@ -12,9 +12,9 @@ fail=0
 exempt='^(RELEASE-NOTES\.md|LICENSE|skills/[^/]+/LICENSE$|tests/|docs/science-ultrapowers/evals/|docs/science-ultrapowers/claude-science-schema\.md)'
 exempt_design='^(RELEASE-NOTES\.md|LICENSE|skills/[^/]+/LICENSE$|docs/science-ultrapowers/specs/|docs/science-ultrapowers/plans/|docs/science-ultrapowers/research/|tests/|docs/science-ultrapowers/evals/|docs/science-ultrapowers/claude-science-schema\.md)'
 ex="$exempt_design"
-# scan FLAGS PATTERN: matching lines of every non-exempt tracked file (NUL-safe).
+# scan FLAGS PATTERN: matching lines of every non-exempt tracked text file (NUL-safe).
 scan() {
-  git ls-files -z | grep -z -v -E "$ex" | xargs -0 grep -n -H $1 -E "$2" -- || true
+  git ls-files -z | grep -z -v -E "$ex" | xargs -0 grep -n -H -I $1 -E "$2" -- || true
 }
 report() { [ -z "$2" ] || { echo "$1:"; echo "$2"; fail=1; }; }
 # The one allowed mention of the template: the README credit line.
