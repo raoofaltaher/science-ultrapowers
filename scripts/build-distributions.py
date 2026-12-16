@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CLAUDE_MANIFEST = PurePosixPath('.claude-plugin/plugin.json')
 CODEX_ADAPTER = PurePosixPath('platforms/codex')
 CHAT_SKILL = PurePosixPath('skills/running-a-lab-in-chat')
+TRACKER_SKILL = PurePosixPath('skills/tracking-project-progress')
 LAB_SKILL = PurePosixPath('skills/running-the-lab/SKILL.md')
 INIT_SKILL = PurePosixPath('skills/initializing-a-research-lab')
 ICON = './assets/science-ultrapowers-icon.png'
@@ -101,6 +102,18 @@ def local_skill(path: PurePosixPath, markdown: str, init_adapter: str) -> str:
     return f'---\n{header}\n---\n\n> {context}\n\n{body}'
 
 
+def chat_tracker_skill(markdown: str) -> str:
+    """The tracker skill for the ChatGPT package: the same text, with the place of its script in that package."""
+    header, body = split_markdown(markdown)
+    context = (
+        'In ChatGPT, this skill works on the files the researcher supplies: start with "In a chat with supplied files". '
+        'Resolve `<plugin-root>` from the folder of this file, two levels above it. '
+        'A skill that this text names and this package does not hold belongs to a local lab.'
+    )
+    body = body.replace('${CLAUDE_PLUGIN_ROOT}', '<plugin-root>')
+    return f'---\n{header}\n---\n\n> {context}\n\n{body}'
+
+
 def role_toml(name: str, markdown: str, scholarly_style: str) -> str:
     header, body = split_markdown(markdown)
     if f'name: {name}' not in header.splitlines():
@@ -131,7 +144,7 @@ def openai_manifest(identity: dict, *, local: bool) -> dict:
         summary = 'Run a research lab in a local project with native roles, session hooks, DOI checks and a versioned archive.'
         prompt = 'Open the lab session in this project and show the next stage approval.'
     else:
-        summary = 'Run a research workflow with supplied files, traceable evidence, independent review requests and portable handovers.'
+        summary = 'Run a research workflow with supplied files, traceable evidence, independent review requests, a project tracker page and portable handovers.'
         prompt = 'Start a science-ultrapowers lab in this chat and help me frame the research question.'
     manifest = {key: identity[key] for key in ('name', 'version', 'author', 'homepage', 'repository', 'license', 'keywords')}
     interface = {
@@ -217,8 +230,9 @@ def build(output: Path) -> None:
         src = source(path, files)
         data = src.read_bytes()
         write(claude / path, data, mode)
-        if path.is_relative_to(CHAT_SKILL) or path == PurePosixPath('LICENSE'):
-            write(cloud / path, data, mode)
+        if path.is_relative_to(CHAT_SKILL) or path.is_relative_to(TRACKER_SKILL) or path == PurePosixPath('LICENSE'):
+            is_tracker_text = path == TRACKER_SKILL / 'SKILL.md'
+            write(cloud / path, chat_tracker_skill(src.read_text(encoding='utf-8')) if is_tracker_text else data, mode)
         if path.parts[0] in {'skills', 'assets', 'agents', 'output-styles'} or path == PurePosixPath('LICENSE'):
             if path.name == 'SKILL.md':
                 data = local_skill(path, src.read_text(encoding='utf-8'), adapter)

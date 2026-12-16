@@ -4,9 +4,12 @@
   project_tracker.py build [--project-root DIR] [--replace-unmarked]
   project_tracker.py check [--project-root DIR]
   project_tracker.py show  [--project-root DIR] [--phase ID]
+  build | check | show --data FILE    in a chat with supplied files: this data file, with no lab folder
+  build | check --records FILE ...    supplied records to compare with, such as an excerpt of the experiment register
 
 The data is research_lab/planning/tracker/project_tracker.json, the only file a role edits. `build` writes
 index.html from it, `check` reports every problem of the data and of the page, and `show` prints the counts.
+With --data the page goes beside the data file, and no file that the data names is looked for.
 Exit codes: 0 no problem; 1 a problem, or a refused build; 2 a usage error, no lab, or a lab in the 0.1 layout.
 Standard library only; no network access; nothing is written under the plugin root.
 """
@@ -31,6 +34,7 @@ TRACKER_REL = "research_lab/planning/tracker"
 DATA_NAME = "project_tracker.json"
 PAGE_NAME = "index.html"
 README_NAME = "README.md"
+NOT_CHECKED = "not checked: whether the files that 'source' and 'source_plan' name exist, because no lab folder is here"
 
 TEMPLATES = SKILL_ROOT / "templates"
 PAGE_START = "<!DOCTYPE html>\n<!-- science-ultrapowers:project-tracker -->\n"
@@ -50,6 +54,14 @@ PROJECT_FIELDS = {"project": True, "updated": True, "source_plan": True, "phases
 PHASE_FIELDS = {"id": True, "name": True, "items": True, "period": False, "summary": False}
 ITEM_FIELDS = {"name": True, "kind": True, "status": True, "note": False, "source": False}
 LISTS = ("phases", "items")
+
+REGISTER_REL = "research_lab/experiments/EXPERIMENT_REGISTER.md"
+EXPERIMENT = re.compile(r"\bEXP-\d+\b")
+NOT_FINISHED = ("planned", "feasibility", "registered", "running")  # register words for work that is not complete
+# A named measure with its value, in either order: "F1 0.87", "accuracy: 91.5%", "0.87 F1". Counts of runs do not match.
+_MEASURE = r"(?:f1|f-score|auroc|auprc|auc|accuracy|precision|recall|rmse|mae|mse|r2|r²|iou|dice|bleu|score|result)\b"
+_VALUE = r"(?:\d+(?:[.,]\d+)?\s?%|\d*\.\d+|0,\d+)"
+RESULT = re.compile(rf"\b{_MEASURE}(?:\s+score\b)?(?:\s+(?:of|is|at)\b|\s*[:=])?\s*{_VALUE}|(?<![\w.]){_VALUE}\s+{_MEASURE}", re.I)
 
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 LAB_PATH = re.compile(r"(?<![\w-])research_lab/")
@@ -113,7 +125,7 @@ def _no_duplicates(pairs: list[tuple[str, object]]) -> dict:
 
 def load_data(path: Path) -> object:
     if not path.is_file():
-        raise TrackerError(f"this lab has no project tracker: {TRACKER_REL}/{DATA_NAME} does not exist")
+        raise TrackerError(f"{path} does not exist")
     try:
         data = json.loads(path.read_bytes().decode("utf-8-sig"), object_pairs_hook=_no_duplicates)
     except UnicodeDecodeError as exc:
@@ -207,18 +219,44 @@ def missing_paths(source: str, root: Path) -> list[str]:
     return missing
 
 
-def _plan_problem(plan: str, root: Path) -> str | None:
+def _plan_problem(plan: str, root: Path | None) -> str | None:
     windows = PureWindowsPath(plan)
     if PurePosixPath(plan).is_absolute() or windows.drive or windows.root:
         return "must be a path from the project root"
     relative = os.path.normpath(plan.replace("\\", "/"))
     if relative.split(os.sep)[0] == os.pardir:
         return "names a file outside the project"
+    if root is None:
+        return None
     if not os.path.exists(root / relative):
         return f"names {plan}, which does not exist"
     if not os.path.isfile(root / relative):
         return f"names {plan}, which is not a file"
     return None
+
+
+def open_experiments(records: str) -> dict[str, str]:
+    """Experiment id -> register word, for each table row of a register whose status says the work is not complete."""
+    found = {}
+    for line in records.splitlines():
+        cells = [cell.strip(" `*_").lower() for cell in line.split("|")[1:]] if line.lstrip().startswith("|") else []
+        experiment = EXPERIMENT.search(cells[0].upper()) if cells else None
+        status = next((cell for cell in cells[1:] if cell in NOT_FINISHED), None)
+        if experiment and status:
+            found[experiment.group()] = status
+    return found
+
+
+def lab_records(root: Path | None) -> list[Path]:
+    """The records of a lab that the rules compare with: the experiment register, where the lab has one."""
+    return [root / REGISTER_REL] if root is not None and (root / REGISTER_REL).is_file() else []
+
+
+def read_records(files: Sequence[Path]) -> str:
+    try:
+        return "\n".join(path.read_bytes().decode("utf-8-sig", "replace") for path in files)
+    except OSError as exc:
+        raise TrackerError(f"cannot read the record {exc.filename}: {exc.strerror}") from exc
 
 
 def _is_date(text: str) -> bool:
@@ -228,10 +266,12 @@ def _is_date(text: str) -> bool:
         return False
 
 
-def content_problems(data: object, root: Path) -> list[str]:
+def content_problems(data: object, root: Path | None, records: str = "") -> list[str]:
     """What breaks a rule of the tracker. A field that format_problems refuses is passed over here, so the two lists
-    together name every problem once."""
+    together name every problem once. Without a root there is no lab folder, and no named file is looked for.
+    `records` is the text of the experiment register, or of the records supplied in a chat."""
     problems = []
+    unfinished = open_experiments(records)
     updated, plan = _text(data, "updated"), _text(data, "source_plan")
     if updated and not _is_date(updated):
         problems.append(f"'updated' is {updated!r}; write a date as YYYY-MM-DD")
@@ -245,6 +285,7 @@ def content_problems(data: object, root: Path) -> list[str]:
             if phase_id and phase_id in ids:
                 problems.append(f"{where}: the id {phase_id!r} is already in use")
             ids.add(phase_id)
+            problems += _result_problem(where, "summary", _text(phase, "summary"))
             continue
         kind, status, source = _text(item, "kind"), _text(item, "status"), _text(item, "source")
         if len(kind) > KIND_CHARACTERS:
@@ -252,10 +293,20 @@ def content_problems(data: object, root: Path) -> list[str]:
         words = len(_text(item, "note").split())
         if words > NOTE_WORDS:
             problems.append(f"{where}: the note has {words} words; the limit is {NOTE_WORDS}")
+        problems += _result_problem(where, "note", _text(item, "note"))
+        if status == "done" and kind.lower().startswith("experiment"):  # the protocol of an experiment is done earlier
+            problems += [f"{where}: the status is done, but the experiment register says {unfinished[experiment]} for {experiment}"
+                         for experiment in EXPERIMENT.findall(source) if experiment in unfinished]
         if status in STATUSES and status != "todo" and not source and isinstance(item.get("source", ""), str):
             problems.append(f"{where}: the status is {status}, but 'source' names no lab record")
-        problems += [f"{where}: the source names {path}, which does not exist" for path in missing_paths(source, root)]
+        if root is not None:
+            problems += [f"{where}: the source names {path}, which does not exist" for path in missing_paths(source, root)]
     return problems
+
+
+def _result_problem(where: str, field: str, text: str) -> list[str]:
+    result = RESULT.search(text)
+    return [f'{where}: the {field} holds a result ("{result.group().strip()}"); the tracker holds progress only'] if result else []
 
 
 # --- the counts --------------------------------------------------------------------------------------
@@ -388,10 +439,10 @@ def _refuse(problems: list[str]) -> None:
         raise TrackerError("\n".join(problems))
 
 
-def build(root: Path, replace_unmarked: bool) -> list[str]:
-    folder = root / TRACKER_REL
-    data = load_data(folder / DATA_NAME)
-    problems = format_problems(data) + content_problems(data, root)
+def build(data_file: Path, root: Path | None, records: str, replace_unmarked: bool) -> list[str]:
+    folder = data_file.parent
+    data = load_data(data_file)
+    problems = format_problems(data) + content_problems(data, root, records)
     if problems:
         raise TrackerError("\n".join([*problems, "nothing was written"]))
     text = page_text(folder / PAGE_NAME)
@@ -400,22 +451,23 @@ def build(root: Path, replace_unmarked: bool) -> list[str]:
                            "agreement, run build --replace-unmarked to replace it")
     page, readme = compose(data), _template(README_NAME)
     _write(folder / PAGE_NAME, page.encode("utf-8"))
+    if root is None:
+        return [*count_lines(data), NOT_CHECKED, f"wrote {folder / PAGE_NAME}"]
     if not (folder / README_NAME).exists():
         _write(folder / README_NAME, readme)
     return [*count_lines(data), f"wrote {TRACKER_REL}/{PAGE_NAME}"]
 
 
-def check(root: Path) -> list[str]:
-    folder = root / TRACKER_REL
-    data = load_data(folder / DATA_NAME)
+def check(data_file: Path, root: Path | None, records: str) -> list[str]:
+    data = load_data(data_file)
     broken = format_problems(data)
     expected = None if broken else compose(data)
-    _refuse(broken + content_problems(data, root) + page_problems(folder / PAGE_NAME, expected))
-    return ["the project tracker has no problem"]
+    _refuse(broken + content_problems(data, root, records) + page_problems(data_file.parent / PAGE_NAME, expected))
+    return ["the project tracker has no problem"] + ([NOT_CHECKED] if root is None else [])
 
 
-def show(root: Path, phase_id: str | None) -> list[str]:
-    data = load_data(root / TRACKER_REL / DATA_NAME)
+def show(data_file: Path, phase_id: str | None) -> list[str]:
+    data = load_data(data_file)
     _refuse(format_problems(data))
     if phase_id is None:
         return count_lines(data)
@@ -431,11 +483,16 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     build_parser = commands.add_parser("build", help="write index.html from the data")
     build_parser.add_argument("--replace-unmarked", action="store_true",
                               help="replace a page that this script did not build; only with the researcher's agreement")
-    commands.add_parser("check", help="report every problem of the data and of the page; write nothing")
+    check_parser = commands.add_parser("check", help="report every problem of the data and of the page; write nothing")
+    for command in (build_parser, check_parser):
+        command.add_argument("--records", type=Path, nargs="+", metavar="FILE", default=[],
+                             help="supplied records to compare with, such as an excerpt of the experiment register")
     show_parser = commands.add_parser("show", help="print the counts of each phase, or the items of one phase")
     show_parser.add_argument("--phase", metavar="ID", help="print the items of this phase")
     for command in commands.choices.values():
-        command.add_argument("--project-root", type=Path, help="the folder that holds research_lab/ (default: found from here)")
+        place = command.add_mutually_exclusive_group()
+        place.add_argument("--project-root", type=Path, help="the folder that holds research_lab/ (default: found from here)")
+        place.add_argument("--data", type=Path, metavar="FILE", help="a supplied data file, in a chat with no lab folder")
     return parser.parse_args(argv)
 
 
@@ -445,13 +502,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     args = parse_args(argv)
     try:
-        root = find_root(args.project_root)
-        if args.command == "build":
-            lines = build(root, args.replace_unmarked)
-        elif args.command == "check":
-            lines = check(root)
+        root = None if args.data else find_root(args.project_root)
+        data_file = args.data.resolve() if args.data else root / TRACKER_REL / DATA_NAME
+        if root is not None and not data_file.is_file():
+            raise TrackerError(f"this lab has no project tracker: {TRACKER_REL}/{DATA_NAME} does not exist")
+        if args.command == "show":
+            lines = show(data_file, args.phase)
         else:
-            lines = show(root, args.phase)
+            records = read_records([*lab_records(root), *args.records])
+            lines = (build(data_file, root, records, args.replace_unmarked) if args.command == "build"
+                     else check(data_file, root, records))
     except TrackerError as exc:
         print(exc, file=sys.stderr)
         return exc.code

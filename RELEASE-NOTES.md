@@ -1,5 +1,17 @@
 # Release notes
 
+## 0.4.1 (2026-12-16)
+
+The project tracker works on every platform: Claude, Codex and ChatGPT. This release holds everything of 0.4.0, which reached the Claude marketplace only.
+
+- **ChatGPT.** The package now holds the tracker skill with its script and fonts. Attach `project_tracker.json` and the records of what changed. Where the chat can run code, it returns the changed data and the page as two downloads. Without a code tool it returns the data, and your lab builds the page.
+- **Codex.** The tracker is in the Codex package, with the same page as in Claude.
+- **The same page everywhere.** A test builds the tracker from all three packages and compares the pages byte for byte.
+- **A stricter check.** `build` and `check` refuse a result in a note, such as "F1 0.87", and an experiment marked done while the experiment register calls it planned or running. If one of your trackers has such an item, the check names it.
+- **A clearer rule.** A request in the chat is not a lab record. The tracker keeps the status that the record supports, and the lab offers to record the run.
+
+[Claude and ChatGPT downloads](https://github.com/raoofaltaher/science-ultrapowers/releases/tag/v0.4.1) · [Setup on each platform](https://github.com/raoofaltaher/science-ultrapowers#install)
+
 ## 0.4.0 (2026-12-16)
 
 Every lab can have the same project tracker: one page that shows the phases of the project, the items of each phase and what is done, in progress, to do or withdrawn (issue 8).
@@ -12,8 +24,6 @@ Every lab can have the same project tracker: one page that shows the phases of t
 - **You already have a tracker made by hand?** It keeps working, and the session close goes on. Ask the lab to adopt the standard page; it shows you each change first.
 
 Update the plugin in an existing lab, then ask for the project tracker. The set-up script and the lab templates did not change.
-
-[Claude and ChatGPT downloads](https://github.com/raoofaltaher/science-ultrapowers/releases/tag/v0.4.0) · [Setup on each platform](https://github.com/raoofaltaher/science-ultrapowers#install)
 
 ## 0.3.2 (2026-12-07)
 

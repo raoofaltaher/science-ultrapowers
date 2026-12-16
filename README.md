@@ -305,7 +305,7 @@ The lab keeps its records under `research_lab/`. Each record has one path and on
 - **The source table and the evidence records:** `research_lab/literature/SOURCES.csv` and `research_lab/literature/evidence_records/`.
 - **The decision log:** `research_lab/decisions/DECISION_LOG.md`, with every stage approval.
 - **The work plan:** `research_lab/planning/WORK_PLAN.md`.
-- **The project tracker:** `research_lab/planning/tracker/`. Open `index.html` in a browser to see the progress by phase. It exists when you ask for it and name the plan or the milestones of the project.
+- **The project tracker:** `research_lab/planning/tracker/`. Open `index.html` in a browser to see the progress by phase. It exists when you ask for it and name the plan or the milestones of the project. In ChatGPT or Claude Chat, attach `project_tracker.json` and the changed records; the chat returns the data and the page.
 - **The artifact archive:** `research_lab/artifacts/archive/`, described below.
 - **Lab memory:** `research_lab/memory/`, described below.
 
