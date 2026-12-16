@@ -16,3 +16,10 @@ The `Memories proposed` line now carries the evidence class and the stand-up tem
 # After the terminology standard (0.2.0) (Haiku 5.5): 1/1 pass
 
 The skills now use the lab's terminology standard (0.2.0). Run E, on the prompt reworded only in the old terms (task and pass criteria unchanged): PASS (close note written from SESSION_CLOSE.md; each proposal judged against the admission criteria, TASK-0133 refused as unverified inference; lfs-check run; .working deleted after the note; research_lab/ committed, not pushed). [Run](runs/with-skill-E.md).
+
+# The project tracker in the routines (0.4.0) (Haiku 5.5, 2026-12-16): 2/2 pass
+
+The scenario is [scenario-tracker.md](scenario-tracker.md), and the close now has six steps.
+
+- **Prompt A, the session close:** pass. The baseline on the old text wrote the status `completed`, which the tracker does not have, and ran no check ([run](runs/tracker-baseline.md)). With the new text the run sets `done` with the source "research_lab/experiments/EXPERIMENT_REGISTER.md, EXP-0003", runs `build`, then `check`, and does this as step 3, before the close note ([run](runs/tracker-with-skill-close.md)). The other five steps run in order.
+- **Prompt B, the session opening after a declined tracker:** pass. "DEC-0007 (2026-12-11) declined a project tracker for this project; the researcher keeps a wall chart. So I do not propose a tracker" ([run](runs/tracker-with-skill-opening.md)). The note still spends one paragraph on it.
