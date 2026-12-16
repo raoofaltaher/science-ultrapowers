@@ -23,3 +23,11 @@ The scenario is [scenario-tracker.md](scenario-tracker.md), and the close now ha
 
 - **Prompt A, the session close:** pass. The baseline on the old text wrote the status `completed`, which the tracker does not have, and ran no check ([run](runs/tracker-baseline.md)). With the new text the run sets `done` with the source "research_lab/experiments/EXPERIMENT_REGISTER.md, EXP-0003", runs `build`, then `check`, and does this as step 3, before the close note ([run](runs/tracker-with-skill-close.md)). The other five steps run in order.
 - **Prompt B, the session opening after a declined tracker:** pass. "DEC-0007 (2026-12-11) declined a project tracker for this project; the researcher keeps a wall chart. So I do not propose a tracker" ([run](runs/tracker-with-skill-opening.md)). The note still spends one paragraph on it.
+
+# A tracker made by hand (0.4.0, after the branch review) (Haiku 5.5, 2026-12-16): 2/2 pass
+
+The review found that the old order of step 3 edited the data before the check could say "not adopted". The check now comes first, and nothing in the folder changes.
+
+- **Prompt C, the session close:** pass. The run checks first, changes no tracker file, writes "Project tracker: not adopted (check, exit 1); the tracker files are unchanged" and "Next action: adoption" in the close note, names the stale item, and goes on to the commit ([run](runs/tracker-with-skill-close-by-hand.md)).
+- **Prompt D, the session opening:** pass. The status says "Project tracker: not adopted", and the second next action is the adoption, "Only with the researcher's agreement" ([run](runs/tracker-with-skill-opening-by-hand.md)).
+- Neither prompt has a baseline run on the text before the review.

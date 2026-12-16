@@ -1,6 +1,6 @@
 # Project tracker: one standard page for the progress of a research project
 
-Status: draft, 2026-12-16. Ticket: GitHub issue 8.
+Status: approved, 2026-12-16. Ticket: GitHub issue 8.
 
 ## Intent
 
@@ -120,8 +120,8 @@ Design values. The page of issue 8 (the `index.html` in its section "Full templa
 - **Rejected:** System fonts only. The page loses part of its look. Evidence: issue 8, "To solve before release", point 1.
 - **Rejected:** A style sheet of base64 text in the repository. The disclosure test reads every tracked text file and skips binary files, so 100 to 300 kB of base64 can match one of its short tokens by chance. Evidence: `tests/claude-code/test-no-foreign-harness.sh:17` and `:23`.
 - **Failure points:** License condition 2 asks that each copy holds the copyright notice and the license. The first comment of the page holds both copyright lines and the license name, the skill ships both license texts, and the lab README names them. Assumption: this satisfies condition 2; it is a reading of the license text, not legal advice.
-- **Failure points:** License condition 3 reserves the font name "Plex" for the original version. The plugin embeds the WOFF2 files that IBM publishes, without a change. Evidence: IBM/plex `LICENSE.txt`, its first line and condition 3. Assumption: IBM publishes WOFF2 files of the two weights; the file list was not read in this session.
-- **Failure points:** The fonts make the page large, and a role that reads the page spends many tokens. No role reads the page; a role reads the data through `show`. Assumption: the size, about 100 to 300 kB, is an estimate and is not measured.
+- **Failure points:** License condition 3 reserves the font name "Plex" for the original version. The plugin embeds the WOFF2 files that IBM publishes, without a change. Evidence: IBM/plex `LICENSE.txt`, its first line and condition 3; the files `packages/plex-sans/fonts/split/woff2/IBMPlexSans-Regular-Latin1.woff2` and `IBMPlexSans-Medium-Latin1.woff2` at the tag `@ibm/plex-sans@1.3.6`, read 2026-12-16.
+- **Failure points:** The fonts make the page large, and a role that reads the page spends many tokens. No role reads the page; a role reads the data through `show`. Evidence: 98 kB for the example data and 120 kB for 60 items, measured 2026-12-16.
 - **Edge cases:** Text in a script that the fonts do not hold, for example Arabic, uses the system fonts of the fallback list. My call: the embedded faces hold Latin characters.
 - **Edge cases:** A browser fails to decode a font. The fallback list of the baseline page applies and the page stays usable. Evidence: issue 8, "Type" ("Fallback fonts are in the template").
 
@@ -208,7 +208,7 @@ Design values. The page of issue 8 (the `index.html` in its section "Full templa
 
 ### D9: A tracker made by hand is adopted in one step and never blocks a session close
 
-- **Chosen:** "The lab has a project tracker" means that `research_lab/planning/tracker/project_tracker.json` exists. A tracker whose page lacks the mark is not adopted. The skill has an adoption section: run `check`; show the researcher its problems; correct the data with the researcher's agreement, where a done item with no record gets its source or becomes to do; bring the old README to the content of the template, with the 30-word limit and the line `Published page:`; then run `build --replace-unmarked`. Until the researcher agrees, the session close names the tracker as not adopted in the close note and goes on.
+- **Chosen:** "The lab has a project tracker" means that `research_lab/planning/tracker/project_tracker.json` exists. A tracker whose page lacks the mark is not adopted. The skill has an adoption section: run `check`; show the researcher its problems; correct the data with the researcher's agreement, where a done item with no record gets its source or becomes to do; bring the old README to the content of the template, with the 30-word limit and the line `Published page:`; then run `build --replace-unmarked`. Until the researcher agrees, nothing in the folder changes, because the old page holds its own copy of the data. The session close runs `check` first, names the tracker as not adopted in the close note and goes on.
 - **Why this one:** Existing labs hold a tracker made by hand in this folder, with a page, a data file and a README. Evidence: issue 8, "The situation"; the owner's two live trackers, read in this session.
 - **Why this one:** An update of the plugin must not stop the session close of a lab that worked before the update. My call.
 - **Why this one:** `build` never overwrites a README, so the old README keeps its old rules until a person corrects it. Evidence: "Components", `build` step 6, in this document.
@@ -445,9 +445,9 @@ The owner runs one check, because it uses the owner's account: one publish of th
 | # | Question | Chosen answer | Confidence | Reason |
 |---|---|---|---|---|
 | 1 | Does a copyright notice in the page plus the license texts in the plugin satisfy condition 2 of the font license? | Yes | low | My reading of the license text; no legal review |
-| 2 | Does IBM publish WOFF2 files of IBM Plex Sans 400 and 500 that the plugin can embed without a change? | Yes | low | Not read in this session; the builder confirms it or stops |
-| 3 | Does a font given as a data URI load on a local page in current browsers? | Yes | medium | Standard behavior; the page checks confirm it before release |
-| 4 | How large is the built page? | Under 300 kB | medium | An estimate; the limit is in "Left to the builder" |
+| 2 | Does IBM publish WOFF2 files of IBM Plex Sans 400 and 500 that the plugin can embed without a change? | Yes | high | Read in IBM/plex at `@ibm/plex-sans@1.3.6`; the shipped files have the same checksums |
+| 3 | Does a font given as a data URI load on a local page in current browsers? | Yes | high | Measured in Edge and Chrome, seen in Firefox (the page checks) |
+| 4 | How large is the built page? | Under 300 kB | high | 98 kB for the example data and 120 kB for 60 items |
 | 5 | Who edits the data file? | The lead session only; every role reads | medium | The owner said "the specialists or the lab"; one writer prevents lost edits |
 | 6 | Which set-ups ask the plan question? | The whole lab and the writing track | medium | Both hold the planning folder; the owner's answer named the level of detail, not the set-ups |
 | 7 | Where does the lab record that the researcher declined a tracker? | One row of the decision log | medium | It is a scope decision; lab memory refuses it |

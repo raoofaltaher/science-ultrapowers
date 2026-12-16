@@ -12,7 +12,13 @@ Published page: none
 
 ## How it is updated
 
-The lead session changes an item in `project_tracker.json`, sets `updated` to the date of today, builds the page and checks it, as `science-ultrapowers:tracking-project-progress` says. To change the tracker yourself, edit `project_tracker.json` and ask the lab to build the page.
+The lead session changes an item in `project_tracker.json` and sets `updated` to the date of today. Then it runs the script of `science-ultrapowers:tracking-project-progress`:
+
+- `project_tracker.py build` writes the page from the data.
+- `project_tracker.py check` reports every problem of the data and of the page.
+- `project_tracker.py show` prints the counts of each phase, and `show --phase <ID>` the items of one phase.
+
+To change the tracker yourself, edit `project_tracker.json` and ask the lab to build the page.
 
 `source_plan` names the document that the phases follow.
 

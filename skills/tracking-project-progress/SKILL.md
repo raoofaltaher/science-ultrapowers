@@ -36,11 +36,11 @@ Use `show`, then `show --phase <ID>` for the phase you need. Do not open `index.
 
 ## Build the first tracker
 
-1. **Find the plan:** the document the researcher names, else the rows of `research_lab/planning/ROADMAP_STATUS.md`.
+1. **Find the plan:** the document the researcher names, else `research_lab/planning/ROADMAP_STATUS.md` when it has rows. `source_plan` names this file. It must be a file in the project folder, so a plan that is a link or lies elsewhere needs a copy in the project first; ask before you copy it.
 2. **With a plan,** read it and propose its phases and items in its own words, with the periods it gives.
-3. **Without a plan,** ask the researcher for the phases and milestones: one question in a message, and nothing else asked. Two milestones are enough for a first tracker. Until the answer comes there is no tracker, no skeleton and no placeholder. The seven stages of the lab are not a plan, and "you decide" is not one either.
-4. **Show the proposal:** each phase, and each item with its kind, its status and the record that proves the status. Write nothing before the researcher agrees.
-5. **No plan document?** Write the agreed phases into `research_lab/planning/ROADMAP_STATUS.md` first, one row for each phase: the phase, its objective and its status; leave the other cells empty. A lab without that file gets it with the header `| Phase | Objective | EXP-ids (experiments) | Research questions | Status |`. The researcher's agreement is the approval of these rows; log it as one row of `research_lab/decisions/DECISION_LOG.md` with the researcher as approver.
+3. **Without a plan,** ask the researcher which phases or milestones the project has: one question in a message, and nothing else asked. Name no number of them; a short answer makes a good first tracker. Say in the same message that the agreed phases go into the roadmap record first. Until the answer comes there is no tracker, no skeleton and no placeholder. The seven stages of the lab are not a plan, and "you decide" is not one either.
+4. **Show the proposal:** each phase, each item with its kind, its status and the record that proves the status, and each file you will write. Write nothing before the researcher agrees.
+5. **Only when the phases came from step 3,** write them into `research_lab/planning/ROADMAP_STATUS.md` first, and let `source_plan` name that file. One row for each phase: the phase, its objective and its status; leave the other cells empty. A lab without that file gets it with the header `| Phase | Objective | EXP-ids (experiments) | Research questions | Status |`. The researcher's agreement is the approval of these rows; log it as one row of `research_lab/decisions/DECISION_LOG.md` with the researcher as approver.
 6. Write `project_tracker.json`, run `build`, then `check`, and show the counts.
 7. Offer the published page once.
 
@@ -78,7 +78,7 @@ There is no other status word. A record's own word, such as `completed`, becomes
 
 Update at the session close, after a stage approval is logged, when an experiment starts or ends, and when the plan changes.
 
-1. Read the record. If the researcher reports something that no record holds yet, the record comes first (`science-ultrapowers:recording-findings` for a run); until then the status stays.
+1. Read the record. If the researcher reports something that no record holds yet, offer to record it now (`science-ultrapowers:recording-findings` for a run); the status stays until the record exists. Never say that a record holds a value before it does.
 2. Edit the item in `project_tracker.json`: status, note, source. Set `updated` to today.
 3. Run `build`, then `check`. Correct every problem it prints.
 4. Tell the researcher what changed in one line, with the counts.
@@ -87,7 +87,7 @@ A new, renamed or withdrawn phase or item needs the plan or the researcher's agr
 
 ## A tracker made by hand
 
-`check` says "not adopted" for a page that this script did not build. Nothing is broken, and a session close goes on. With the researcher's agreement:
+`check` says "not adopted" for a page that this script did not build. Nothing is broken, and a session close goes on. That page holds its own copy of the data, so change nothing in the folder before the researcher agrees. Then:
 
 1. Put the data in `research_lab/planning/tracker/project_tracker.json`, run `check` and show its problems. A done item that no record proves gets its source or becomes to do; the researcher sees each one before it changes.
 2. Bring the old `README.md` in line with the skill's `templates/README.md`, with the link of a page that is already published.
@@ -96,6 +96,8 @@ A new, renamed or withdrawn phase or item needs the plan or the researcher's agr
 ## The published page
 
 Where the client can publish a page, offer it once after the first build: the page starts private, and only the researcher can share it. It leaves this machine with the names, notes and sources of the tracker, so publish only after a yes. Write its link into the line `Published page:` of the tracker's `README.md`. After a later build, publish the new page to the same link. If the client cannot publish, or a publish step fails, say so in one line and go on.
+
+Do not save the page in the artifact archive: it is a view, and the next build replaces it.
 
 ## Warning signs
 

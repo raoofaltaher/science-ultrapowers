@@ -19,7 +19,7 @@ Before any task, including a short session:
 
 1. Read `research_lab/project/PROJECT_BRIEF.md`, `research_lab/planning/WORK_PLAN.md`, the last note in `research_lab/decisions/lab_meetings/`, the open rows of `research_lab/requests/ACCESS_REQUESTS.md` and `research_lab/memory/MEMORY.md`.
    Also read the handover summary, where the lab has it (`research_lab/migration/HANDOVER_SUMMARY.md`), when no lab-meeting note is newer than the import.
-   Also read the counts of the project tracker, where the lab has a project tracker, with `science-ultrapowers:tracking-project-progress`. Name a tracker that is not adopted in the status.
+   Also run the check of the project tracker and read its counts, where the lab has a project tracker, with `science-ultrapowers:tracking-project-progress`. If the check says "not adopted", change nothing in the tracker: say so in the status, and name the adoption as a next action.
 2. Write `research_lab/decisions/lab_meetings/YYYY-MM-DD_opening.md` from `SESSION_OPENING.md`; a second session the same day is `YYYY-MM-DD_opening-2.md`, and likewise `_close-2.md`. Its first paragraph is a short lab status: open tasks by stage, blocked items, open requests, and the recommended next action.
    When the roadmap record has rows and the lab has no project tracker, search `research_lab/decisions/DECISION_LOG.md` for a row about the project tracker. If the latest such row declines one, do not name a tracker. Otherwise name it as a next action.
 3. Present it. No task starts before it is presented.
@@ -30,7 +30,7 @@ At the end of every session, in this order; none is optional:
 
 1. Apply the admission criteria to every `Memories proposed:` line not already checked after its task report, with `science-ultrapowers:remembering-for-the-lab`.
 2. Run `python "${CLAUDE_PLUGIN_ROOT}/skills/saving-artifacts/scripts/artifacts.py" lfs-check`, the Git Large File Storage (LFS) check. A non-zero exit is fixed as `science-ultrapowers:saving-artifacts` says.
-3. Update the project tracker, where the lab has a project tracker: bring each item in line with the records this session changed, then build and check it, as `science-ultrapowers:tracking-project-progress` says. Fix a non-zero exit of the check before the next step. If the tracker is not adopted, say so in the close note and go on.
+3. Update the project tracker, where the lab has a project tracker, as `science-ultrapowers:tracking-project-progress` says. Run its check first. If the check says "not adopted", change nothing in the tracker, say so in the close note with the adoption as a next action, and go on. Otherwise bring each item in line with the records this session changed, build, check again, and fix a non-zero exit before the next step.
 4. Write `research_lab/decisions/lab_meetings/YYYY-MM-DD_close.md` from `SESSION_CLOSE.md`. Numbers only as recorded in the lab files, each with the check that produced it. Present it.
 5. Delete `research_lab/.working/<today>-*`.
 6. Commit `research_lab/` as `science-ultrapowers:running-the-lab` says, with the `Memory-Ref` trailer for any memory written.

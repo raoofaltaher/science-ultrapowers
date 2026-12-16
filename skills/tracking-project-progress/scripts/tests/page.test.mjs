@@ -114,4 +114,6 @@ test('the color tokens are the standard ones', () => {
   for (const [name, value] of Object.entries(tokens)) {
     assert.ok(TEMPLATE.includes(`--${name}:${value};`), `--${name} is ${value}`);
   }
+  assert.match(TEMPLATE, /\.current details\{border-color:#5a5677\}/);
+  assert.match(TEMPLATE, /\.todo-i \.iname\{color:#d6d2e2\}/);
 });

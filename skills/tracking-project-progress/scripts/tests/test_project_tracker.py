@@ -58,6 +58,8 @@ FILES = (
     "research_lab/decisions/DECISION_LOG.md",
     "research_lab/experiments/EXPERIMENT_REGISTER.md",
     "research_lab/reviews/my report.md",
+    "research_lab/reviews/report, final.md",
+    "research_lab/reviews/issue #3.md",
 )
 
 
@@ -100,7 +102,7 @@ class TrackerCase(unittest.TestCase):
     def problems(self, data=None):
         module = load_module()
         data = self.data if data is None else data
-        return module.format_problems(data) or module.content_problems(data, self.root)
+        return module.format_problems(data) + module.content_problems(data, self.root)
 
     def item(self, phase=1, index=1):
         return self.data["phases"][phase]["items"][index]
@@ -217,9 +219,31 @@ class TestContent(TrackerCase):
             "research_lab\\decisions\\DECISION_LOG.md",
             "./research_lab/decisions/",
             "my_research_lab/elsewhere.md",
+            f"{log}، DEC-0007",
+            f"{log}。",
+            f"is it {log}?",
+            f"{log}:12:3",
+            f"{log}:12\u201314",
+            "research_lab/reviews/report, final.md",
+            "research_lab/reviews/report, final.md; DEC-0007",
+            "research_lab/reviews/issue #3.md",
+            "research_lab/reviews/",
         ):
             self.item()["source"] = source
             self.assertEqual(self.problems(), [], source)
+
+    def test_a_missing_file_is_not_hidden_by_its_folder_or_a_similar_name(self):
+        for source, named in (
+            ("research_lab/reviews/my missing.md", "research_lab/reviews/my missing.md"),
+            ("research_lab/reviews/none.md, section 2", "research_lab/reviews/none.md"),
+            ("research_lab/decisions/DECISION_LOG.md.bak", "research_lab/decisions/DECISION_LOG.md.bak"),
+            ("research_lab/decisions/DECISION_LOG.mdx", "research_lab/decisions/DECISION_LOG.mdx"),
+            ("research_lab/reviews/\u062a\u0642\u0631\u064a\u0631.md", "research_lab/reviews/\u062a\u0642\u0631\u064a\u0631.md"),
+            ("research_lab/none/", "research_lab/none/"),
+        ):
+            self.item()["source"] = source
+            self.assertEqual(self.problems(), [
+                f'phase 2 (P2), item 2 ("Ablation study"): the source names {named}, which does not exist'], source)
 
     def test_source_plan_rules(self):
         for plan, message in (
@@ -246,6 +270,14 @@ class TestContent(TrackerCase):
         self.item()["note"] = "word " * 31
         self.item(1, 0)["source"] = ""
         self.assertEqual(len(self.problems()), 3)
+        self.item(0, 0)["staus"] = "done"
+        self.data["phases"][0]["items"].append("not an item")
+        self.assertEqual(len(self.problems()), 5)
+        self.write(self.data)
+        for command in ("build", "check"):
+            lines = self.run_script(command).err.splitlines()
+            for word in ("'staus'", "must be an object", "31 words", "names no lab record", "'updated'"):
+                self.assertEqual(sum(word in line for line in lines), 1, (command, word, lines))
 
 
 class TestLoading(TrackerCase):
@@ -336,6 +368,14 @@ class TestShow(TrackerCase):
         self.assertEqual(result.returncode, 0, result.err)
         self.assertIn("رطوبة التربة", result.out)
 
+    def test_build_prints_any_script_on_an_old_code_page(self):
+        self.data["project"] = "رطوبة التربة"
+        self.item()["note"] = "→ 土壤 ✓"
+        self.write(self.data)
+        result = self.run_script("build", env={"PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"})
+        self.assertEqual(result.returncode, 0, result.err)
+        self.assertIn("رطوبة التربة", result.out)
+
     def test_show_writes_nothing(self):
         before = sorted(p.relative_to(self.root).as_posix() for p in self.root.rglob("*"))
         self.run_script("show")
@@ -412,7 +452,10 @@ class TestBuild(PageCase):
                            r'src:url\(data:font/woff2;base64,([A-Za-z0-9+/=]+)\) format\("woff2"\)\}', page)
         self.assertEqual([(family, weight) for family, weight, _ in faces],
                          [("Chakra Petch", "500"), ("Chakra Petch", "600"), ("IBM Plex Sans", "400"), ("IBM Plex Sans", "500")])
-        self.assertEqual({hashlib.sha256(base64.b64decode(data)).hexdigest() for _, _, data in faces}, shipped)
+        rows = re.findall(r"^\| `[^`]+` \| ([^|]+) \| (\d+) \|.*`([0-9a-f]{64})` \|$",
+                          (TEMPLATES / "fonts" / "SOURCES.md").read_text(encoding="utf-8"), re.M)
+        self.assertEqual(sorted((family, weight, hashlib.sha256(base64.b64decode(data)).hexdigest())
+                                for family, weight, data in faces), sorted(rows))
 
     def test_page_makes_no_remote_call(self):
         page = self.build()
@@ -474,6 +517,13 @@ class TestBuild(PageCase):
         readme.write_bytes(b"mine\r\n")
         self.build()
         self.assertEqual(readme.read_bytes(), b"mine\r\n")
+
+    def test_a_failed_write_leaves_no_file_behind(self):
+        self.page.mkdir()
+        result = self.run_script("build")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("cannot write", result.err)
+        self.assertEqual(sorted(p.name for p in self.folder.iterdir()), ["index.html", "project_tracker.json"])
 
     def test_page_is_under_300_kb(self):
         self.assertLess(len(self.build().encode("utf-8")), 300_000)
@@ -544,7 +594,20 @@ class TestInstallation(PageCase):
             self.assertEqual(result.returncode, 1, rel)
             self.assertIn(word, result.err)
             self.assertFalse(self.page.exists(), rel)
+            if rel != "README.md":  # check does not read the guide
+                result = self.run_script("check", script=plugin / "tracking-project-progress" / "scripts" / SCRIPT.name)
+                self.assertEqual(result.returncode, 1, rel)
+                self.assertIn(word, result.err)
             shutil.rmtree(plugin)
+
+    def test_check_finds_a_page_of_an_older_template(self):
+        self.build()
+        plugin = self.copied_plugin()
+        template = plugin / "tracking-project-progress" / "templates" / "index.html"
+        template.write_bytes(template.read_bytes().replace(b"max-width:860px", b"max-width:870px"))
+        result = self.run_script("check", script=plugin / "tracking-project-progress" / "scripts" / SCRIPT.name)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("run build", result.err)
 
     def test_nothing_is_written_under_the_plugin_root(self):
         plugin = self.copied_plugin()

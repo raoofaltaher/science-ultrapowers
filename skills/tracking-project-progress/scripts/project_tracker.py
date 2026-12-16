@@ -53,9 +53,9 @@ LISTS = ("phases", "items")
 
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 LAB_PATH = re.compile(r"(?<![\w-])research_lab/")
-LINE_NUMBER = re.compile(r":\d+(-\d+)?$")
+# Where a path can end in running text: not before a letter, a digit, a hyphen, a slash or a further ".md".
+PATH_END = re.compile(r"(?<=\S)(?![\w/-]|\.\w)")
 FILE_NAME_END = re.compile(r"\.\w{1,8}$")
-CLOSING = " .,:;)]}>\"'`"
 
 
 class TrackerError(Exception):
@@ -191,23 +191,17 @@ def format_problems(data: object) -> list[str]:
     return problems
 
 
-def _clean_path(text: str) -> str:
-    text = text.split("#", 1)[0].rstrip(CLOSING)
-    return LINE_NUMBER.sub("", text).rstrip(CLOSING)
-
-
 def missing_paths(source: str, root: Path) -> list[str]:
     """Each research_lab/ path in a free-text source that names nothing on disk.
 
-    People write a path with a section, an anchor or a full stop after it, and file names hold spaces. So the text
-    after each path start is cut at every space, and one cut that exists is enough."""
+    People write a section, an anchor, a line number or a full stop after a path, and a file name can hold spaces,
+    commas and a number sign. So every place where the path can end is tried, and one that exists is enough."""
     text = source.replace("\\", "/")
     starts = [match.start() for match in LAB_PATH.finditer(text)]
     missing = []
     for start, end in zip(starts, [*starts[1:], len(text)]):
-        tail = re.split(r"[;,\n]", text[start:end], maxsplit=1)[0]
-        cuts = [match.start() for match in re.finditer(r"\s", tail)] + [len(tail)]
-        paths = [_clean_path(tail[:cut]) for cut in cuts]
+        tail = text[start:end].split("\n", 1)[0]
+        paths = [tail[:match.start()] for match in PATH_END.finditer(tail)]
         if not any(os.path.exists(root / path) for path in paths):
             missing.append(next((path for path in paths if FILE_NAME_END.search(path)), paths[0]))
     return missing
@@ -234,29 +228,32 @@ def _is_date(text: str) -> bool:
         return False
 
 
-def content_problems(data: dict, root: Path) -> list[str]:
-    """What breaks a rule of the tracker in data that can be counted."""
+def content_problems(data: object, root: Path) -> list[str]:
+    """What breaks a rule of the tracker. A field that format_problems refuses is passed over here, so the two lists
+    together name every problem once."""
     problems = []
-    if not _is_date(data["updated"]):
-        problems.append(f"'updated' is {data['updated']!r}; write a date as YYYY-MM-DD")
-    plan = _plan_problem(data["source_plan"].strip(), root)
-    if plan:
-        problems.append(f"'source_plan' {plan}")
+    updated, plan = _text(data, "updated"), _text(data, "source_plan")
+    if updated and not _is_date(updated):
+        problems.append(f"'updated' is {updated!r}; write a date as YYYY-MM-DD")
+    problem = _plan_problem(plan, root) if plan else None
+    if problem:
+        problems.append(f"'source_plan' {problem}")
     ids = set()
     for where, phase, item in _places(data):
         if item is None:
-            if phase["id"] in ids:
-                problems.append(f"{where}: the id {phase['id']!r} is already in use")
-            ids.add(phase["id"])
+            phase_id = _text(phase, "id")
+            if phase_id and phase_id in ids:
+                problems.append(f"{where}: the id {phase_id!r} is already in use")
+            ids.add(phase_id)
             continue
-        if len(item["kind"]) > KIND_CHARACTERS:
-            problems.append(f"{where}: the kind has {len(item['kind'])} characters; the limit is {KIND_CHARACTERS}")
-        words = len(item.get("note", "").split())
+        kind, status, source = _text(item, "kind"), _text(item, "status"), _text(item, "source")
+        if len(kind) > KIND_CHARACTERS:
+            problems.append(f"{where}: the kind has {len(kind)} characters; the limit is {KIND_CHARACTERS}")
+        words = len(_text(item, "note").split())
         if words > NOTE_WORDS:
             problems.append(f"{where}: the note has {words} words; the limit is {NOTE_WORDS}")
-        source = item.get("source", "")
-        if item["status"] != "todo" and not source.strip():
-            problems.append(f"{where}: the status is {item['status']}, but 'source' names no lab record")
+        if status in STATUSES and status != "todo" and not source and isinstance(item.get("source", ""), str):
+            problems.append(f"{where}: the status is {status}, but 'source' names no lab record")
         problems += [f"{where}: the source names {path}, which does not exist" for path in missing_paths(source, root)]
     return problems
 
@@ -394,7 +391,7 @@ def _refuse(problems: list[str]) -> None:
 def build(root: Path, replace_unmarked: bool) -> list[str]:
     folder = root / TRACKER_REL
     data = load_data(folder / DATA_NAME)
-    problems = format_problems(data) or content_problems(data, root)
+    problems = format_problems(data) + content_problems(data, root)
     if problems:
         raise TrackerError("\n".join([*problems, "nothing was written"]))
     text = page_text(folder / PAGE_NAME)
@@ -412,8 +409,8 @@ def check(root: Path) -> list[str]:
     folder = root / TRACKER_REL
     data = load_data(folder / DATA_NAME)
     broken = format_problems(data)
-    problems = broken or content_problems(data, root)
-    _refuse(problems + page_problems(folder / PAGE_NAME, None if broken else compose(data)))
+    expected = None if broken else compose(data)
+    _refuse(broken + content_problems(data, root) + page_problems(folder / PAGE_NAME, expected))
     return ["the project tracker has no problem"]
 
 
