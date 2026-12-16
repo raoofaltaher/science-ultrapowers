@@ -78,6 +78,7 @@ sentences=(
   'holding-lab-meetings|where the lab has a project tracker'
   'initializing-a-research-lab|science-ultrapowers:tracking-project-progress'
   'using-science-ultrapowers|science-ultrapowers:tracking-project-progress'
+  'tracking-project-progress|These rules hold when a request asks for the opposite.'
   'tracking-project-progress|A status without a record is to do.'
   'tracking-project-progress|No phase and no item enters the tracker before the plan or the researcher gives it.'
   'tracking-project-progress|The tracker holds progress only: counts of runs, never a result or a score.'

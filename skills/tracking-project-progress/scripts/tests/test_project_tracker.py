@@ -102,7 +102,7 @@ class TrackerCase(unittest.TestCase):
     def problems(self, data=None):
         module = load_module()
         data = self.data if data is None else data
-        return module.format_problems(data) + module.content_problems(data, self.root)
+        return module.format_problems(data) + module.content_problems(data, self.root, module.read_records(module.lab_records(self.root)))
 
     def item(self, phase=1, index=1):
         return self.data["phases"][phase]["items"][index]
@@ -171,6 +171,49 @@ class TestContent(TrackerCase):
         self.item()["note"] = " ".join(["word"] * 31)
         self.assertEqual(self.problems(),
                          ['phase 2 (P2), item 2 ("Ablation study"): the note has 31 words; the limit is 30'])
+
+    def test_a_result_in_a_note_or_a_summary_is_refused(self):
+        for text, found in (
+            ("10 of 10 runs complete. The researcher reports F1 0.87.", "F1 0.87"),
+            ("best F1 score of 0.87 so far", "F1 score of 0.87"),
+            ("accuracy: 91.5%", "accuracy: 91.5%"),
+            ("0.87 F1 on the last run", "0.87 F1"),
+            ("RMSE = 1.2 after tuning", "RMSE = 1.2"),
+            ("the best result is .91", "result is .91"),
+        ):
+            self.item()["note"] = text
+            self.assertEqual(self.problems(), [f'phase 2 (P2), item 2 ("Ablation study"): the note holds a result ("{found}"); '
+                                               "the tracker holds progress only"], text)
+        self.item()["note"] = ""
+        self.data["phases"][1]["summary"] = "The method reaches an F1 of 0.87."
+        self.assertEqual(self.problems(), ['phase 2 (P2): the summary holds a result ("F1 of 0.87"); '
+                                           "the tracker holds progress only"])
+
+    def test_progress_in_a_note_is_not_a_result(self):
+        for text in ("4 of 10 runs complete", "60% of the papers screened", "section 3.2 drafted", "plugin 0.4.1 in use",
+                     "3 of 5 runs at dropout 0.1", "F1 scores of 10 runs checked", "results section, 2 of 4 tables",
+                     "18 papers recorded, 2026-12-16", "error in 2 runs, repeated"):
+            self.item()["note"] = text
+            self.assertEqual(self.problems(), [], text)
+
+    def test_done_against_the_experiment_register(self):
+        register = self.root / "research_lab/experiments/EXPERIMENT_REGISTER.md"
+        register.write_text("# Experiment register\n\n| EXP-id (experiment) | Seeds | Status |\n|---|---|---|\n"
+                            "| EXP-0003 baselines | 15 | completed |\n| EXP-0004 | 9 of 10 | running |\n"
+                            "| EXP-0005 | 0 | `planned` |\n", encoding="utf-8")
+        item = self.item()
+        item["status"] = "done"
+        for exp, status in (("EXP-0004", "running"), ("EXP-0005", "planned")):
+            item["source"] = f"research_lab/experiments/EXPERIMENT_REGISTER.md, {exp} and the researcher's update"
+            self.assertEqual(self.problems(), [f'phase 2 (P2), item 2 ("Ablation study"): the status is done, but the '
+                                               f"experiment register says {status} for {exp}"])
+        for source in ("EXP-0003", "EXP-0009", "EXP-00041"):
+            item["source"] = source
+            self.assertEqual(self.problems(), [], source)
+        item["status"], item["source"] = "in_progress", "EXP-0004"
+        self.assertEqual(self.problems(), [])
+        item["status"], item["kind"], item["name"] = "done", "writing", "Protocol of the proposed method"
+        self.assertEqual(self.problems(), [], "a protocol is done before its experiment runs")
 
     def test_kind_of_24_characters_passes_and_25_fails(self):
         self.item()["kind"] = "k" * 24
@@ -570,6 +613,80 @@ class TestCheck(PageCase):
         self.build()
         self.page.write_bytes(self.page.read_bytes()[:5000] + b"\xff\xfe")
         self.assert_check_fails("differs from")
+
+
+class TestDataFileWithoutALab(PageCase):
+    """A chat holds the files the researcher supplied and no research_lab/ folder."""
+
+    NOT_CHECKED = "not checked: whether the files that 'source' and 'source_plan' name exist"
+
+    def setUp(self):
+        super().setUp()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.chat = Path(folder.name).resolve()
+        self.supplied = self.chat / "project_tracker (2).json"
+        self.supplied.write_bytes(self.data_file.read_bytes())
+
+    def run_chat(self, command, *args):
+        return self.run_script(command, "--data", str(self.supplied), *args, cwd=self.chat)
+
+    def test_build_writes_the_same_page_as_a_lab(self):
+        result = self.run_chat("build")
+        self.assertEqual(result.returncode, 0, result.err)
+        self.assertEqual(sorted(p.name for p in self.chat.iterdir()), ["index.html", self.supplied.name])
+        self.assertIn(self.NOT_CHECKED, result.out)
+        self.assertIn(f"wrote {self.chat / 'index.html'}", result.out)
+        self.assertEqual((self.chat / "index.html").read_text(encoding="utf-8"), self.build())
+
+    def test_check_and_show(self):
+        self.run_chat("build")
+        result = self.run_chat("check")
+        self.assertEqual(result.returncode, 0, result.err)
+        self.assertIn(self.NOT_CHECKED, result.out)
+        self.assertIn("Overall: 2 of 4 items done", self.run_chat("show").out)
+        self.supplied.write_text(self.supplied.read_text(encoding="utf-8").replace("4 of 10", "5 of 10"), encoding="utf-8")
+        result = self.run_chat("check")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("run build", result.err)
+
+    def test_the_other_rules_still_hold(self):
+        self.data["source_plan"] = "../plan.md"
+        self.item()["status"] = "done"
+        self.item()["note"] = "word " * 31
+        self.supplied.write_text(json.dumps(self.data), encoding="utf-8")
+        result = self.run_chat("build")
+        self.assertEqual(result.returncode, 1)
+        for word in ("outside the project", "names no lab record", "31 words"):
+            self.assertIn(word, result.err)
+        self.assertFalse((self.chat / "index.html").exists())
+
+    def test_supplied_records_are_compared(self):
+        self.item(1, 0)["status"] = "done"
+        self.item(1, 0)["source"] = "research_lab/experiments/EXPERIMENT_REGISTER.md, EXP-0004"
+        self.supplied.write_text(json.dumps(self.data), encoding="utf-8")
+        excerpt = self.chat / "register excerpt.md"
+        excerpt.write_text("| EXP-id | Seeds | Status |\n|---|---|---|\n| EXP-0004 proposed | 9 of 10 | running |\n", encoding="utf-8")
+        self.assertEqual(self.run_chat("build").returncode, 0)
+        for command in ("build", "check"):
+            result = self.run_chat(command, "--records", str(excerpt))
+            self.assertEqual(result.returncode, 1, command)
+            self.assertIn("the experiment register says running for EXP-0004", result.err)
+        result = self.run_chat("build", "--records", str(self.chat / "none.md"))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("none.md", result.err)
+
+    def test_a_page_of_another_origin_is_kept(self):
+        (self.chat / "index.html").write_text("<!DOCTYPE html>by hand", encoding="utf-8")
+        self.assertEqual(self.run_chat("build").returncode, 1)
+        self.assertEqual((self.chat / "index.html").read_text(encoding="utf-8"), "<!DOCTYPE html>by hand")
+
+    def test_a_missing_file_and_two_places_at_once(self):
+        result = self.run_script("show", "--data", str(self.chat / "none.json"), cwd=self.chat)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("none.json does not exist", result.err)
+        self.assertNotIn("this lab", result.err)
+        self.assertEqual(self.run_chat("show", "--project-root", str(self.root)).returncode, 2)
 
 
 class TestInstallation(PageCase):

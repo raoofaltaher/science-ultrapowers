@@ -34,7 +34,8 @@ To change the tracker yourself, edit `project_tracker.json` and ask the lab to b
 ## Rules for the content
 
 - `source` names the lab record that proves the status. A status without a record is to do.
-- A note has 30 words at most. It holds progress, such as a count of runs, and never a result or a score.
+- A note has 30 words at most. It holds progress, such as a count of runs, and never a result or a score. The check refuses a named measure with its value, such as "accuracy 91%".
+- An experiment is done when the experiment register says `completed`. The check compares the two.
 - `kind` is a short label of your own choice, 24 characters at most, such as experiment, writing, review or milestone.
 
 ## Fonts

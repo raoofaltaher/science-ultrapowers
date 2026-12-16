@@ -86,7 +86,44 @@ class Distributions(unittest.TestCase):
                     for key in ("logo", "composerIcon"):
                         self.assertEqual(archive.read(packaged_interface[key].removeprefix("./")), icon)
                     self.assertFalse(any(name.startswith(("hooks/", "agents/", ".claude-plugin/", ".codex-plugin/")) for name in names))
-                    self.assertFalse(any(Path(name).suffix in {".py", ".sh", ".mjs", ".cmd"} for name in names))
+                    self.assertEqual([name for name in names if Path(name).suffix in {".py", ".sh", ".mjs", ".cmd"}],
+                                     ["skills/tracking-project-progress/scripts/project_tracker.py"])
+
+    def test_every_package_builds_a_project_tracker(self):
+        """The tracker script runs from each package: in a lab (Claude, Codex) and on a supplied file (all three)."""
+        template = (ROOT / "skills/tracking-project-progress/templates/index.html").read_text(encoding="utf-8")
+        example = template.split('id="tracker-data">\n', 1)[1].split("\n</script>", 1)[0]
+        with ZipFile(self.release / f"{NAME}-chatgpt-{self.version}.zip") as archive:
+            archive.extractall(self.work / "chatgpt unpacked")
+        packages = {"claude": self.release / "claude", "codex": self.local, "chatgpt": self.work / "chatgpt unpacked"}
+        pages = {}
+        for host, package in packages.items():
+            skill = package / "skills/tracking-project-progress"
+            text = (skill / "SKILL.md").read_text(encoding="utf-8")
+            self.assertEqual("${CLAUDE_PLUGIN_ROOT}" in text, host == "claude", host)
+            self.assertIn("## In a chat with supplied files", text)
+            self.assertEqual(len(list((skill / "templates/fonts").glob("*.woff2"))), 4)
+            folder = self.work / f"tracker {host}"
+            folder.mkdir()
+            data = folder / "project_tracker.json"
+            data.write_text(example, encoding="utf-8")
+            for command in ("build", "check"):
+                python(skill / "scripts/project_tracker.py", command, "--data", data)
+            pages[host] = (folder / "index.html").read_bytes()
+            if host == "chatgpt":
+                continue
+            for rel in ("project/PROJECT_BRIEF.md", "decisions/DECISION_LOG.md", "literature/SOURCES.csv",
+                        "experiments/EXPERIMENT_REGISTER.md", "planning/WORK_PLAN.md"):
+                record = folder / "research_lab" / rel
+                record.parent.mkdir(parents=True, exist_ok=True)
+                record.write_text("x\n", encoding="utf-8")
+            tracker = folder / "research_lab/planning/tracker"
+            tracker.mkdir()
+            shutil.copyfile(data, tracker / data.name)
+            for command in ("build", "check"):
+                python(skill / "scripts/project_tracker.py", command, "--project-root", folder)
+            self.assertEqual((tracker / "index.html").read_bytes(), pages[host])
+        self.assertEqual(len(set(pages.values())), 1)
 
     def test_reproducible_and_nonempty_output_refusal(self):
         other = self.work / "release copy"

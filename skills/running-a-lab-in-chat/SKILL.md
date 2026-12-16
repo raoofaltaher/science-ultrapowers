@@ -23,6 +23,7 @@ For a new idea, frame the question and a falsifiable prediction before working w
 - Use results from the supplied findings log or key results table. A confirmatory finding needs a registered prediction and a successful registration check for the exact run and protocol revision. A failed or mismatched check leaves the result exploratory. Treat an unrecorded number as a candidate finding.
 - Keep the current stage pending when an approval, independent report or required check is missing. A reviewer must receive the relevant artifact version and source records in a separate context. A new role in the authoring chat cannot provide this review.
 - When independent delegation is available, assign the non-author role and wait for its report. Otherwise, write a review packet for the researcher to pass to an independent reviewer. Record an approval only after checking a report tied to the same artifact version and receiving all approvals required at that stage.
+- When the researcher asks for the progress of the project by phase, for a project tracker, or supplies `project_tracker.json`, use `science-ultrapowers:tracking-project-progress` and its section "In a chat with supplied files".
 - Generate new draft records only in a workspace the researcher authorized. If you have a file tool, return a downloadable handover. Otherwise, deliver the complete Markdown in the chat.
 
 ## Stage approvals
@@ -60,6 +61,7 @@ Use the following headings. Include unknown or pending items where work could no
 
 ## Deliverables and next action
 - New drafts, files and proposed lab memory with its basis
+- The changed `project_tracker.json` and its page, when this session used the project tracker
 - Unavailable inputs, unresolved decisions, next action and who owns it
 ```
 

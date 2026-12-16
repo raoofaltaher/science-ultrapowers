@@ -26,7 +26,7 @@ Non-goals:
 - The set-up script writes no tracker file. `init_lab.py` does not change. A tracker exists only after the conversation.
 - The script derives no status from the lab records. The lead session copies each status from its record and names the record.
 - No check compares the tracker with the roadmap record, and the format of the roadmap record does not change.
-- No tracker in a client that cannot run local scripts. `docs/platforms.md` gives those clients the files they hold, not local scripts.
+- In a chat with no code tool, no page: the chat returns the changed data file (D10).
 - No theme, no option and no second layout.
 - The page is not saved in the artifact archive. It is a view that the script builds again at each update.
 - The plugin does not migrate a tracker that a lab made by hand. It gives that lab a way to adopt the standard page.
@@ -165,7 +165,7 @@ Design values. The page of issue 8 (the `index.html` in its section "Full templa
 - **Rejected:** A limit of 12 words. The owner chose 30. Evidence: the owner, in this conversation.
 - **Rejected:** A closed list of kinds. The kinds depend on the project type. Evidence: the owner, in this conversation ("this depends on each project and project type and objective"). My call: this statement of the owner also covers the kinds.
 - **Rejected:** A `source` that must be a file path. Evidence: the owner's two live trackers, as above.
-- **Failure points:** The rule "progress only, never a result or a score" cannot be tested by a script. The skill carries it as a binding rule, and a pressure scenario tests it. Evidence: issue 8, "Rules for the content". My call: no heuristic test of numbers.
+- **Failure points:** The rule "progress only, never a result or a score" cannot be tested by a script. The skill carries it as a binding rule, and a pressure scenario tests it. Evidence: issue 8, "Rules for the content". D10 adds a narrow test for a named measure with its value, after runs on the OpenAI model broke the rule.
 - **Failure points:** A `source` names a record identifier that does not exist. `check` does not test identifiers. My call.
 - **Edge cases:** A key with a typing error, for example `staus`. `check` refuses an unknown key, so the error cannot hide a field. My call.
 - **Edge cases:** A phase with no items yet. It is valid and shows "Not started". My call.
@@ -218,6 +218,19 @@ Design values. The page of issue 8 (the `index.html` in its section "Full templa
 - **Failure points:** Adoption moves a done item back to to do, because no record proves it. The skill shows the item to the researcher before the change. Evidence: issue 8, "Rules for the content" ("A status without a record is `todo`").
 - **Edge cases:** The lab keeps its tracker data in a different folder. The triggers do not see it. When the researcher asks, the lead session moves the data file to the standard place and adopts it. My call.
 - **Edge cases:** The page of the old tracker is already published. The researcher gives the link, the lead session writes it into the line `Published page:`, and later builds go to that link where the client permits it. My call.
+
+### D10: The tracker works on every platform of the plugin (added for 0.4.1)
+
+- **Chosen:** The ChatGPT package holds the skill, its script and its templates, as the Claude and Codex packages do. In a chat the script works on a supplied data file with `--data`, with no lab folder, and compares it with supplied records through `--records`. The chat returns the data file and the page. A chat with no code tool returns the data file only.
+- **Why this one:** The owner wants the release to include Codex, ChatGPT and GitHub. The first version of this document left ChatGPT out as a non-goal and did not ask the owner. Evidence: the owner, in this conversation (2026-12-16).
+- **Why this one:** A skill in a ChatGPT plugin can hold and run code. Evidence: OpenAI Help Center, "Skills in ChatGPT" ("Skills can include instructions, supporting files, and code"), and OpenAI, "Build skills" (`scripts/`), read 2026-12-16.
+- **Why this one:** `build` and `check` refuse a named measure with its value in a note or a summary, and a done item of the kind "experiment" whose experiment the register calls planned, feasibility, registered or running. The OpenAI model gave a direct request more weight than the rule in the text: it broke the rules in 5 of 5 runs with text alone, and in 0 of 3 with the script's refusals. Evidence: `docs/science-ultrapowers/evals/tracking-project-progress/openai.md`.
+- **Rejected:** A separate, shorter tracker skill for ChatGPT. Two texts for one page drift apart. My call.
+- **Rejected:** A test of every decimal number in a note. A section number, a version or a setting such as "dropout 0.1" is not a result. Evidence: the test `test_progress_in_a_note_is_not_a_result`.
+- **Failure points:** A result in words without a known measure passes the test. The binding rule still forbids it. My call.
+- **Failure points:** An item such as "protocol of EXP-0004" is done before that experiment runs. So the register rule applies only to the kind "experiment". Evidence: the test `test_done_against_the_experiment_register`.
+- **Edge cases:** No file that a source names is in the chat. The script says that it did not look for them. My call.
+- **Edge cases:** The returned data file goes back to a local lab. The lead session compares it with the records, then builds and checks. Evidence: `skills/running-a-lab-in-chat/SKILL.md`, "Hand over the session".
 
 ## Architecture
 
