@@ -13,6 +13,8 @@ Every lab can have the same project tracker: one page that shows the phases of t
 
 Update the plugin in an existing lab, then ask for the project tracker. The set-up script and the lab templates did not change.
 
+[Claude and ChatGPT downloads](https://github.com/raoofaltaher/science-ultrapowers/releases/tag/v0.4.0) · [Setup on each platform](https://github.com/raoofaltaher/science-ultrapowers#install)
+
 ## 0.3.2 (2026-12-07)
 
 The violet glass flask is now the official science-ultrapowers logo. The README, Claude plugin, Codex catalog, and ChatGPT packages share the same transparent icon, including the workspace marketplace for Work.
