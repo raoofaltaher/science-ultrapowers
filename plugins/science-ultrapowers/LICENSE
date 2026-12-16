@@ -159,6 +159,16 @@ the Software in the public domain and does not grant any open-source license.
 
       typesafe-ai
 
+   c. The fonts of the project tracker
+
+   The font files under skills/tracking-project-progress/templates/fonts/ are
+   under the SIL Open Font License, Version 1.1, and not under this license:
+   Chakra Petch, Copyright 2018 The Chakra Petch Project Authors
+   (https://github.com/m4rc1e/Chakra-Petch.git), and IBM Plex Sans, Copyright
+   (c) 2017 IBM Corp. with Reserved Font Name "Plex". The license texts are
+   in the same folder. Each project tracker page holds copies of these fonts
+   under the same license.
+
 8. Disclaimer of warranty
 
    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR

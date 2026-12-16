@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "science-ultrapowers",
-  "version": "0.3.2",
+  "version": "0.4.1",
   "author": {
     "name": "RAOOF A."
   },
@@ -18,13 +18,13 @@
     "research-lab",
     "workflows"
   ],
-  "description": "Run a research workflow with supplied files, traceable evidence, independent review requests and portable handovers.",
+  "description": "Run a research workflow with supplied files, traceable evidence, independent review requests, a project tracker page and portable handovers.",
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "science-ultrapowers",
         "shortDescription": "Research lab workflows",
-        "longDescription": "Run a research workflow with supplied files, traceable evidence, independent review requests and portable handovers.",
+        "longDescription": "Run a research workflow with supplied files, traceable evidence, independent review requests, a project tracker page and portable handovers.",
         "developerName": "RAOOF A.",
         "category": "Productivity",
         "websiteURL": "https://github.com/raoofaltaher/science-ultrapowers",
