@@ -19,7 +19,9 @@ Before any task, including a short session:
 
 1. Read `research_lab/project/PROJECT_BRIEF.md`, `research_lab/planning/WORK_PLAN.md`, the last note in `research_lab/decisions/lab_meetings/`, the open rows of `research_lab/requests/ACCESS_REQUESTS.md` and `research_lab/memory/MEMORY.md`.
    Also read the handover summary, where the lab has it (`research_lab/migration/HANDOVER_SUMMARY.md`), when no lab-meeting note is newer than the import.
+   Also read the counts of the project tracker, where the lab has a project tracker, with `science-ultrapowers:tracking-project-progress`. Name a tracker that is not adopted in the status.
 2. Write `research_lab/decisions/lab_meetings/YYYY-MM-DD_opening.md` from `SESSION_OPENING.md`; a second session the same day is `YYYY-MM-DD_opening-2.md`, and likewise `_close-2.md`. Its first paragraph is a short lab status: open tasks by stage, blocked items, open requests, and the recommended next action.
+   When the roadmap record has rows and the lab has no project tracker, search `research_lab/decisions/DECISION_LOG.md` for a row about the project tracker. If the latest such row declines one, do not name a tracker. Otherwise name it as a next action.
 3. Present it. No task starts before it is presented.
 
 ## Session close
@@ -28,9 +30,10 @@ At the end of every session, in this order; none is optional:
 
 1. Apply the admission criteria to every `Memories proposed:` line not already checked after its task report, with `science-ultrapowers:remembering-for-the-lab`.
 2. Run `python "${CLAUDE_PLUGIN_ROOT}/skills/saving-artifacts/scripts/artifacts.py" lfs-check`, the Git Large File Storage (LFS) check. A non-zero exit is fixed as `science-ultrapowers:saving-artifacts` says.
-3. Write `research_lab/decisions/lab_meetings/YYYY-MM-DD_close.md` from `SESSION_CLOSE.md`. Numbers only as recorded in the lab files, each with the check that produced it. Present it.
-4. Delete `research_lab/.working/<today>-*`.
-5. Commit `research_lab/` as `science-ultrapowers:running-the-lab` says, with the `Memory-Ref` trailer for any memory written.
+3. Update the project tracker, where the lab has a project tracker: bring each item in line with the records this session changed, then build and check it, as `science-ultrapowers:tracking-project-progress` says. Fix a non-zero exit of the check before the next step. If the tracker is not adopted, say so in the close note and go on.
+4. Write `research_lab/decisions/lab_meetings/YYYY-MM-DD_close.md` from `SESSION_CLOSE.md`. Numbers only as recorded in the lab files, each with the check that produced it. Present it.
+5. Delete `research_lab/.working/<today>-*`.
+6. Commit `research_lab/` as `science-ultrapowers:running-the-lab` says, with the `Memory-Ref` trailer for any memory written.
 
 Every session in a git repository ends with a commit, asked for or not; in a folder that is not a git repository, say the commit was skipped.
 
@@ -49,6 +52,8 @@ At each milestone, or weekly: write `research_lab/decisions/lab_meetings/YYYY-MM
    | DEC-id (decision) | Date | Stage | Context | Options | Decision | Rationale | Evidence | Approver |
    ```
 
+5. Update the project tracker, where the lab has a project tracker (`science-ultrapowers:tracking-project-progress`).
+
 The stages, owners and checks are in `science-ultrapowers:running-the-lab`.
 
 ## Committee-report cycle
@@ -62,7 +67,8 @@ For each progress report to a monitoring committee that the project brief names,
 | "The session is short, skip the opening" | Short sessions drift fastest. Open the session. |
 | "The close can wait until tomorrow" | Tomorrow starts from the record. Close now. |
 | "I'll summarize from memory instead of the records" | A summary from memory is a claim without a check. Read the records. |
-| "Just wrap up means a summary" | Wrapping up means the five steps, in order. |
+| "Just wrap up means a summary" | Wrapping up means the six steps, in order. |
 | "The researcher didn't ask for a commit" | In a git repository, the session close includes the commit. Commit. |
 | "The working-notes folder is git-ignored anyway" | Ignored is not deleted. Delete it. |
 | "The artifact archive hasn't changed" | Unchecked is unknown. Run `lfs-check`. |
+| "The register is right, the tracker can follow tomorrow" | The researcher opens the tracker, not the register. Update, build and check it now. |

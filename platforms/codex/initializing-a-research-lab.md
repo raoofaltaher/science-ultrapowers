@@ -2,7 +2,7 @@
 
 Run setup from the researcher's project. It plans the shared lab records and templates, a lab section in the active project instructions, and fourteen native roles in `.codex/agents/`.
 
-1. Ask for the lab name, a short description, the restricted folders, and the track. The default archive threshold is 10 MB. The study track uses the whole lab. Use `--track` for idea, literature, review, writing, or dissemination.
+1. Ask for the lab name, a short description, the restricted folders, and the track. The default archive threshold is 10 MB. The study track uses the whole lab. Use `--track` for idea, literature, review, writing, or dissemination. For the whole lab and the writing track, also ask whether the project has a plan document or known milestones. If it does, build the project tracker with `science-ultrapowers:tracking-project-progress` after setup. If it does not, write no tracker and no phases, and say that the lab builds one when the researcher names them. On a later run, ask again when `research_lab/planning/tracker/` is absent and no row of the decision log declines a tracker.
 2. Run the setup command without `--yes`. Show its plan, including changes to older lab records and any project roles that would be created or refreshed.
 3. Apply it with `--yes` when the researcher approves the plan. Preserve existing role files with local changes. Ask the researcher to inspect conflicts before they use those roles.
 4. Start a new session in the trusted project to load new role files and the lab instructions. Fill in the project brief. Review files created or changed by setup before they enter the project commit.
