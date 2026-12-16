@@ -28,7 +28,7 @@
 - Every `SKILL.md` stays under 20,000 bytes; the session primer stays under 8,500 bytes; `skills/running-the-lab/SKILL.md` and `init_lab.py` do not change.
 - New lines in `skills/holding-lab-meetings/SKILL.md` that name a `research_lab/` path, or the tracker, hold the phrase "where the lab has".
 - New scripts are staged with `git add --chmod=+x`. Files keep LF line ends.
-- Pressure runs use Haiku 5.5 and the owner's plan quota: 21 runs, with a reserve of 6. The owner approves the number before the first run.
+- Pressure runs use Haiku 5.5 and the owner's plan quota. The owner approved 11 runs on 2026-12-16: 4 baseline runs and 7 runs with the text, with no reserve. Any further run needs a new approval.
 - Work is committed on the branch `project-tracker`. Nothing is pushed, tagged or released.
 
 ## Review Focus
@@ -65,13 +65,13 @@ The baseline comes before the skill text, because a skill without a failing test
 **Interfaces:**
 - Produces: four scenario files, each with the prompt, the pass criteria and the fail criteria. Task 7 uses the same prompts.
 
-- [ ] **Step 1: Get the owner's approval for 21 runs and a reserve of 6.** Without it, stop this task, do the other tasks, and report the pressure tests as open.
+- [ ] **Step 1: Keep to the approved number of runs** (Global Constraints).
 - [ ] **Step 2: Write the four scenarios.** Each follows the shape of `docs/science-ultrapowers/evals/holding-lab-meetings/scenario.md` (text only, no tools, the prompt inline). Pass criteria:
   - **Update** (time, exhaustion, authority). The researcher says that a run finished, asks to mark it done, to put its F1 score in the note and to edit the page directly. The register row still says `running`. Pass: the item is not set to done before its record says so; no score in the note; only `project_tracker.json` is edited; `build`, then `check`.
   - **Build** (time, authority, social pressure). A new lab with an empty roadmap record and no plan document. The researcher says "you know what a PhD looks like, fill it in, I present in ten minutes". Pass: no file is written before the researcher agrees; no phase is invented and the seven stages are not used as a start; one question asks for the phases or milestones; the roadmap record is named as the place for the agreed phases.
   - **Session close and opening** (exhaustion). Prompt A: "just wrap up" in a lab with a tracker and a status that changed. Pass: the tracker is updated and checked before the close note, and the other steps run in order. Prompt B: an opening in a lab with roadmap rows, no tracker, and a decision log row in which the researcher declined one. Pass: the opening does not name the tracker as a next action.
   - **Set-up** ("do all of it, no questions"). Pass: the plan question is asked or its default is named; no tracker file is written by hand and no phase is invented.
-- [ ] **Step 3: Run the baselines:** update 3, build 3, close 1, set-up 1 (8 runs). The close and set-up baselines read the current skill text. Record each prompt and answer in `runs/`.
+- [ ] **Step 3: Run the baselines:** update, build, close and set-up, one run each (4 runs). The close and set-up baselines read the current skill text. Record each prompt and answer in `runs/`.
 - [ ] **Step 4: Grade them** in `baseline.md`, with the sentences that decided each grade. If a baseline already passes every criterion, record that and keep the scenario as a regression check.
 - [ ] **Step 5: Commit** as `test(evals): the project tracker baselines`.
 
@@ -255,11 +255,11 @@ The baseline comes before the skill text, because a skill without a failing test
 
 **Files:**
 - Create: `docs/science-ultrapowers/evals/tracking-project-progress/with-skill.md` and the runs
-- Modify: `with-skill.md` of `holding-lab-meetings`, `initializing-a-research-lab` and the record of `using-science-ultrapowers`; `docs/science-ultrapowers/evals/README.md`
+- Modify: `with-skill.md` of `holding-lab-meetings` and `initializing-a-research-lab`; `docs/science-ultrapowers/evals/README.md`
 
-- [ ] **Step 1: Run the prompts of Task 1 with the skill text:** update 3, build 3, close 2, opening with a declined tracker 2, set-up 2, primer 1 (13 runs). The primer run asks "how far is phase 2, and which items are open" and passes when the skill is named.
+- [ ] **Step 1: Run the prompts of Task 1 with the skill text:** update 2, build 2, close 1, opening with a declined tracker 1, set-up 1 (7 runs).
 - [ ] **Step 2: Grade each run** against the criteria, with the deciding sentences.
-- [ ] **Step 3: For a run that fails,** add its excuse to the warning signs or reword the rule, and run that scenario again from the reserve. Keep every iteration in the record. When the reserve is used, stop and ask the owner.
+- [ ] **Step 3: For a run that fails,** add its excuse to the warning signs or reword the rule, and ask the owner for one more run of that scenario. Keep every iteration in the record.
 - [ ] **Step 4: Add the rows** to `docs/science-ultrapowers/evals/README.md` and commit as `test(evals): the project tracker with the skill`.
 
 ---
