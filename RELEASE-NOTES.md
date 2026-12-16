@@ -1,5 +1,20 @@
 # Release notes
 
+## 0.4.0 (2026-12-16)
+
+Every lab can have the same project tracker: one page that shows the phases of the project, the items of each phase and what is done, in progress, to do or withdrawn (issue 8).
+
+- **A new skill, `tracking-project-progress`,** builds, updates and reads the tracker. Its script writes the page from one data file, `research_lab/planning/tracker/project_tracker.json`, checks both, and prints the counts of each phase.
+- **The phases come from your project.** The lab reads your plan document and proposes the phases and items, or asks you for the milestones when there is no plan yet. It writes nothing before you agree. The set-up asks whether a plan exists.
+- **The page needs no network.** Its two font families are inside the page. They are under the SIL Open Font License, Version 1.1; section 7 of the license names them.
+- **The check** refuses a status that names no lab record, a note of more than 30 words, an unknown status word and a page that is older than its data.
+- **The session close has six steps.** The new one updates and checks the tracker, where the lab has one. A stage approval updates it too.
+- **You already have a tracker made by hand?** It keeps working, and the session close goes on. Ask the lab to adopt the standard page; it shows you each change first.
+
+Update the plugin in an existing lab, then ask for the project tracker. The set-up script and the lab templates did not change.
+
+[Claude and ChatGPT downloads](https://github.com/raoofaltaher/science-ultrapowers/releases/tag/v0.4.0) · [Setup on each platform](https://github.com/raoofaltaher/science-ultrapowers#install)
+
 ## 0.3.2 (2026-12-07)
 
 The violet glass flask is now the official science-ultrapowers logo. The README, Claude plugin, Codex catalog, and ChatGPT packages share the same transparent icon, including the workspace marketplace for Work.

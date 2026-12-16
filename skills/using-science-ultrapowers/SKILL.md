@@ -28,6 +28,7 @@ When several skills apply, process skills come first: they set the approach, and
 - `science-ultrapowers:running-a-lab-in-chat` when the researcher supplies the lab records in chat and the project folder is unavailable.
 - `science-ultrapowers:running-the-lab` once a lab exists, whenever the researcher addresses the lab, a role, a stage, a record or a research task.
 - `science-ultrapowers:holding-lab-meetings` when the session starts, ends, or the researcher asks where the project stands.
+- `science-ultrapowers:tracking-project-progress` when the project tracker is built, updated or read, or the researcher asks for the progress by phase.
 - `science-ultrapowers:verifying-evidence-by-doi` whenever a source is cited or a literature claim is written.
 - `science-ultrapowers:initializing-a-research-lab` when the researcher asks for lab or research work and the project has no `research_lab/` (init first, then the rest).
 - `science-ultrapowers:migrating-from-claude-science` when the researcher asks to continue a Claude Science project here, or init found a data directory.

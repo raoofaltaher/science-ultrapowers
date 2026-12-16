@@ -165,6 +165,7 @@ Ask for the task in plain words on any supported client. In Claude Code, you can
 | Situation | Command |
 |---|---|
 | Open or close a session, ask where the project stands | `/science-ultrapowers:holding-lab-meetings` |
+| Build, update or read the project tracker | `/science-ultrapowers:tracking-project-progress` |
 | Start or continue with supplied records in chat | `/science-ultrapowers:running-a-lab-in-chat` |
 | Address the team, assign a task, approve a stage | `/science-ultrapowers:running-the-lab` |
 | A new idea or topic, before any data is touched | `/science-ultrapowers:framing-a-research-question` |
@@ -248,7 +249,7 @@ Fourteen agents run the roles. You are the fifteenth: the Principal Researcher. 
 2. **Task assignments.** Every assignment is a written block: task id, stage, owner, reviewer, due date, objective, inputs, deliverables, completion criteria, restricted folders and constraints. A free-form paragraph is not a task assignment.
 3. **Task reports.** Every role ends every task with a task report: deliverables, inputs, the checks performed, findings submitted and memories proposed, review requests, open issues and risks, and deviations. A return without one has not delivered.
 4. **Records.** After each task report the lead session saves the deliverables to the artifact archive. The Findings & Records Curator recomputes each submitted finding from its file. The lead session applies the admission criteria to proposed memories, assigns any requested review, then commits `research_lab/` only. You commit your code.
-5. **Session close.** At the end of every session the lab applies the admission criteria to the remaining memory proposals, runs `lfs-check`, writes the session close note, clears the working notes folder (`research_lab/.working/`) and commits.
+5. **Session close.** At the end of every session the lab applies the admission criteria to the remaining memory proposals, runs `lfs-check`, updates the project tracker where the lab has one, writes the session close note, clears the working notes folder (`research_lab/.working/`) and commits.
 
 Nothing skips a stage approval. Independent checks run in parallel, and each stage approval is logged in `research_lab/decisions/DECISION_LOG.md`.
 
@@ -304,6 +305,7 @@ The lab keeps its records under `research_lab/`. Each record has one path and on
 - **The source table and the evidence records:** `research_lab/literature/SOURCES.csv` and `research_lab/literature/evidence_records/`.
 - **The decision log:** `research_lab/decisions/DECISION_LOG.md`, with every stage approval.
 - **The work plan:** `research_lab/planning/WORK_PLAN.md`.
+- **The project tracker:** `research_lab/planning/tracker/`. Open `index.html` in a browser to see the progress by phase. It exists when you ask for it and name the plan or the milestones of the project.
 - **The artifact archive:** `research_lab/artifacts/archive/`, described below.
 - **Lab memory:** `research_lab/memory/`, described below.
 
@@ -369,6 +371,7 @@ The terminology standard, `docs/science-ultrapowers/terminology.md`, fixes the p
 | `migrating-from-claude-science` | Continue a Claude Science project in the lab. |
 | `running-the-lab` | Address the lab, a role or a stage: the roster, the lifecycle and its binding rules, stage approvals, task assignments and task reports. The study track. |
 | `holding-lab-meetings` | Open each session, close it, review a stage. |
+| `tracking-project-progress` | Show the phases of the project, their items and what is done on one page, built from one data file. |
 | `verifying-evidence-by-doi` | Check a source before anyone cites it. |
 | `searching-the-literature` | Build the evidence base with a systematic or snowball search. |
 | `recording-findings` | Record, verify and quote findings and key results. |

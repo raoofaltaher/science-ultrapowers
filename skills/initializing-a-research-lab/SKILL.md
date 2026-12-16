@@ -26,6 +26,7 @@ Ask once; after "no questions", take and name the defaults.
 4. Restricted folders, which no role may open (`--out-of-scope`, repeatable; the script writes them to `scope.restrictedFolders` in `lab.json`).
 5. Whether to set up the figure and poster environment.
 6. **Permission rules** (default no): `--permissions` writes the lab's literature-site `WebFetch` rules and any `--allow-domain` (offer those a migration's `PERMISSIONS.md` approved) to `.claude/settings.json` only when absent; else it prints a JSON snippet to merge by hand.
+7. **Project tracker** (the whole lab and the writing track): does the project have a plan document or known milestones? Yes: build the tracker with `science-ultrapowers:tracking-project-progress` after the set-up. No, or "no questions": the default is no tracker now; say that the lab builds one when the researcher names a plan or milestones. A re-run asks again when the lab has no `research_lab/planning/tracker/project_tracker.json` and no row of the decision log declines a tracker.
 
 ## Show, then write
 
@@ -65,6 +66,7 @@ Tell the researcher to:
 | "Clean out the old copies" | You move and delete nothing under `.claude/agents` or `.claude/skills`. List them. |
 | "Allow running python" | No permission rule for commands. |
 | "Every connector" | The `mcp` entries at most. |
+| "Make me a tracker, you decide" | No tracker file of your own, and no phase that the researcher did not give. The seven stages are not the phases of a project. Ask for the plan or the milestones when the set-up is done. |
 
 Never edit `~/.claude`, an existing `.claude/settings.json`, or any file the plan marks `skip`.
 
