@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<!-- science-ultrapowers:project-tracker -->
+<!--
+  The lab builds this page from project_tracker.json. Do not edit the page: the next build replaces it.
+  Fonts in this page, under the SIL Open Font License, Version 1.1 (https://openfontlicense.org):
+  Chakra Petch: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git)
+  IBM Plex Sans: Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project tracker</title>
+<meta name="claude:search" content="A project tracker for a research project: a timeline of phases with the items of each phase and their status. Readers open a phase to see what is done, in progress, to do or withdrawn. Dark single-column page with progress bars.">
+<style>
+/* science-ultrapowers:font-faces */
+/* Layout: one reading column; header with overall progress, then a vertical rail of phase steps, each a native <details> card. */
+:root{
+  color-scheme:dark;
+  --bg:#2b2a33;--bg-low:#26262b;--surface:#312f3a;--surface-2:#393744;--rule:#46435a;
+  --ink:#ece9f4;--muted:#aca8bd;--faint:#8a869c;
+  --violet:#a855f7;--violet-2:#8b5cf6;--indigo:#4f6df5;--blue:#3b82f6;--cyan:#22d3ee;--teal:#5eead4;--lime:#c6f432;
+  --done:var(--cyan);--doing:var(--lime);--todo:var(--faint);
+  --rail:linear-gradient(180deg,var(--violet),var(--indigo) 50%,var(--cyan));
+  --display:"Chakra Petch","Bahnschrift","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html{background-color:var(--bg-low)}
+body{margin:0;min-height:100vh;background-color:var(--bg);background-image:linear-gradient(180deg,var(--bg),var(--bg-low));color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:40px max(16px,4vw) 48px}
+h1,h2{font-family:var(--display);font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,4.6vw,40px);letter-spacing:.005em}
+h2{font-size:clamp(18px,2.6vw,22px)}
+p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+
+/* header */
+header{padding-bottom:26px;margin-bottom:30px;border-bottom:1px solid transparent;border-image:linear-gradient(90deg,var(--violet),var(--blue),var(--cyan)) 1}
+.meta{color:var(--muted);margin-top:10px;font-size:15px;overflow-wrap:anywhere}
+.meta b{color:var(--ink);font-weight:500}
+.overall{margin-top:22px}
+.overall .line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;font-family:var(--display);font-size:17px;font-weight:500}
+.overall .line span:last-child{color:var(--muted)}
+.bar{display:flex;height:8px;margin-top:10px;background:var(--surface-2);border:1px solid var(--rule);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;transition:width .4s ease}
+.bar .d{background:var(--done)}
+.bar .p{background:var(--doing)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;margin:16px 0 0;padding:0;list-style:none;color:var(--muted);font-size:14px}
+.legend li{display:flex;align-items:center;gap:8px}
+
+/* status marks: shape and color both differ */
+.mark{position:relative;flex:none;display:inline-block;width:14px;height:14px}
+.mark.done{border-radius:50%;background:var(--done)}
+.mark.done::after{content:"";position:absolute;left:4.5px;top:2px;width:3.5px;height:7px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.mark.in_progress::before{content:"";position:absolute;inset:2px;background:var(--doing);transform:rotate(45deg)}
+.mark.todo{border-radius:50%;border:2px solid var(--todo)}
+.mark.withdrawn::before{content:"";position:absolute;left:1px;right:1px;top:6px;height:2px;background:var(--todo)}
+
+/* timeline */
+ol.timeline{list-style:none;margin:0;padding:0}
+.step{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr);padding-bottom:20px}
+.step:not(:last-child)::before{content:"";position:absolute;left:16px;top:38px;bottom:-20px;width:2px;background:var(--rail);opacity:.28}
+.step.complete:not(:last-child)::before{opacity:1}
+.dot{position:relative;width:18px;height:18px;margin:20px 0 0 8px;border-radius:50%;border:2px solid var(--faint);background:var(--bg)}
+.complete .dot{background:var(--done);border-color:var(--done)}
+.complete .dot::after{content:"";position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.current .dot{border-color:var(--doing);box-shadow:0 0 0 4px rgba(198,244,50,.12),0 0 12px rgba(198,244,50,.35)}
+.current .dot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--doing)}
+
+details{background:var(--surface);border:1px solid var(--rule);border-radius:10px}
+.current details{border-color:#5a5677}
+summary{display:block;list-style:none;cursor:pointer;padding:14px 18px 16px;border-radius:10px;transition:background-color .2s ease}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--surface-2)}
+summary:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}
+.period{font-family:var(--display);font-size:14px;font-weight:500;color:var(--muted)}
+.state{font-family:var(--display);font-size:14px;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:6px}
+.state::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);transition:transform .2s ease}
+details[open] .state::after{transform:rotate(-135deg) translate(-2px,0)}
+.complete .state{color:var(--done)}
+.current .state{color:var(--doing)}
+summary h2{margin-top:4px}
+.sum{display:block;color:var(--muted);margin-top:6px;max-width:68ch}
+.pbar{height:4px;margin-top:12px}
+.count{display:block;margin-top:7px;font-size:14px;color:var(--muted)}
+.count b{color:var(--ink);font-weight:500}
+
+ul.items{list-style:none;margin:0;padding:6px 18px 14px;border-top:1px solid var(--rule)}
+.item{display:grid;grid-template-columns:14px minmax(0,1fr);column-gap:12px;padding:9px 0}
+.item + .item{border-top:1px solid rgba(70,67,90,.55)}
+.item .mark{margin-top:5px}
+.iname{overflow-wrap:anywhere}
+.todo-i .iname{color:#d6d2e2}
+.withdrawn-i .iname{color:var(--muted);text-decoration:line-through}
+.kind{display:inline-block;margin-left:8px;padding:0 7px;border:1px solid var(--rule);border-radius:4px;font-family:var(--display);font-size:13px;line-height:20px;color:var(--muted);vertical-align:1px;white-space:nowrap}
+.note{display:block;color:var(--muted);font-size:14.5px;margin-top:1px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+footer{margin-top:18px;padding-top:16px;border-top:1px solid var(--rule);color:var(--muted);font-size:14px}
+footer code{font-size:13.5px;color:var(--ink);overflow-wrap:anywhere}
+
+@media (max-width:520px){
+  main{padding-top:28px}
+  .step{grid-template-columns:26px minmax(0,1fr)}
+  .step:not(:last-child)::before{left:12px}
+  .dot{margin-left:4px}
+  summary{padding:12px 14px 14px}
+  ul.items{padding:4px 14px 12px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title">Project tracker</h1>
+    <p class="meta" id="meta"></p>
+    <div class="overall">
+      <div class="line num"><span id="items-line"></span><span id="phases-line"></span></div>
+      <div class="bar" id="overall-bar" role="img" aria-label=""></div>
+    </div>
+    <ul class="legend" id="legend" aria-label="Status legend">
+      <li><span class="mark done" aria-hidden="true"></span>Done</li>
+      <li><span class="mark in_progress" aria-hidden="true"></span>In progress</li>
+      <li><span class="mark todo" aria-hidden="true"></span>To do</li>
+    </ul>
+  </header>
+
+  <ol class="timeline" id="timeline"></ol>
+  <noscript><p>This page needs JavaScript to draw the timeline. The data is in the <code>tracker-data</code> block of this file.</p></noscript>
+
+  <footer>
+    The lab builds this page from <code>project_tracker.json</code>. To change it, edit that file and build the page again; an edit of this page is lost.
+  </footer>
+</main>
+
+<script type="application/json" id="tracker-data">
+{
+  "project": "Example project: soil moisture from satellite images",
+  "updated": "2027-03-01",
+  "source_plan": "research_lab/project/PROJECT_BRIEF.md",
+  "phases": [
+    {
+      "id": "P1",
+      "name": "Question and literature",
+      "period": "Jan 2027",
+      "summary": "Fix the research question and survey prior work.",
+      "items": [
+        {
+          "name": "Frame the research question",
+          "kind": "question",
+          "status": "done",
+          "note": "approved by the supervisor",
+          "source": "research_lab/decisions/DECISION_LOG.md"
+        },
+        {
+          "name": "Literature survey",
+          "kind": "literature",
+          "status": "done",
+          "note": "18 papers recorded",
+          "source": "research_lab/literature/SOURCES.csv"
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "Experiments",
+      "period": "Feb to Apr 2027",
+      "summary": "Baselines first, then the proposed method.",
+      "items": [
+        {
+          "name": "Group 1: baselines",
+          "kind": "experiment",
+          "status": "done",
+          "note": "15 runs",
+          "source": "research_lab/experiments/EXPERIMENT_REGISTER.md"
+        },
+        {
+          "name": "Group 2: proposed method",
+          "kind": "experiment",
+          "status": "in_progress",
+          "note": "4 of 10 runs complete",
+          "source": "research_lab/experiments/EXPERIMENT_REGISTER.md"
+        },
+        {
+          "name": "Ablation study",
+          "kind": "experiment",
+          "status": "todo",
+          "note": "",
+          "source": "research_lab/planning/WORK_PLAN.md"
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "Writing",
+      "period": "",
+      "summary": "Paper, then the thesis chapter.",
+      "items": [
+        {
+          "name": "Paper: methods section",
+          "kind": "writing",
+          "status": "todo",
+          "note": "",
+          "source": "research_lab/planning/WORK_PLAN.md"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<script>
+{
+  const data = JSON.parse(document.getElementById('tracker-data').textContent);
+  const LABEL = {done: 'Done', in_progress: 'In progress', todo: 'To do', withdrawn: 'Withdrawn'};
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const status = it => (it.status in LABEL ? it.status : 'todo');
+  const fmtDate = s => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+    return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}` : String(s || '');
+  };
+  const tally = items => {
+    const c = {done: 0, in_progress: 0, todo: 0, withdrawn: 0};
+    for (const it of items) c[status(it)]++;
+    c.total = items.length - c.withdrawn;  // withdrawn items are in no count and no bar
+    return c;
+  };
+  const dropped = c => (c.withdrawn ? ` · ${c.withdrawn} withdrawn` : '');
+  const pct = (n, t) => (t ? (100 * n / t).toFixed(2) : 0);
+  const bar = c => `<i class="d" style="width:${pct(c.done, c.total)}%"></i><i class="p" style="width:${pct(c.in_progress, c.total)}%"></i>`;
+
+  const phases = data.phases || [];
+  const all = tally(phases.flatMap(p => p.items || []));
+  const phaseState = c => (c.total && c.done === c.total ? 'complete' : (c.done + c.in_progress > 0 ? 'current' : 'pending'));
+  const STATE = {complete: 'Complete', current: 'In progress', pending: 'Not started'};
+  const nComplete = phases.filter(p => phaseState(tally(p.items || [])) === 'complete').length;
+
+  document.getElementById('title').textContent = data.project || 'Project tracker';
+  document.getElementById('meta').innerHTML =
+    `Updated <b>${esc(fmtDate(data.updated))}</b> · Plan: <b>${esc(data.source_plan)}</b>`;
+  const itemsText = `${all.done} of ${all.total} items done · ${all.in_progress} in progress · ${all.todo} to do${dropped(all)}`;
+  document.getElementById('items-line').textContent = itemsText;
+  document.getElementById('phases-line').textContent = `${nComplete} of ${phases.length} phases complete`;
+  const ob = document.getElementById('overall-bar');
+  ob.innerHTML = bar(all);
+  ob.setAttribute('aria-label', itemsText);
+  if (all.withdrawn) {
+    document.getElementById('legend').insertAdjacentHTML('beforeend',
+      '<li><span class="mark withdrawn" aria-hidden="true"></span>Withdrawn</li>');
+  }
+
+  document.getElementById('timeline').innerHTML = phases.map(p => {
+    const items = p.items || [];
+    const c = tally(items);
+    const st = phaseState(c);
+    const list = items.map(it => {
+      const s = status(it);
+      return `<li class="item ${s}-i"><span class="mark ${s}" aria-hidden="true"></span><div>` +
+        `<span class="sr">${LABEL[s]}: </span><span class="iname">${esc(it.name)}</span>` +
+        `<span class="kind">${esc(it.kind)}</span>` +
+        (it.note ? `<span class="note">${esc(it.note)}</span>` : '') +
+        `</div></li>`;
+    }).join('');
+    return `<li class="step ${st}"><span class="dot" aria-hidden="true"></span>` +
+      `<details${st === 'complete' ? '' : ' open'}><summary>` +
+      `<span class="top"><span class="period">${esc(p.period || 'No dates in the plan')}</span>` +
+      `<span class="state">${STATE[st]}</span></span>` +
+      `<h2>${esc(p.name)}</h2>` +
+      (p.summary ? `<span class="sum">${esc(p.summary)}</span>` : '') +
+      `<span class="bar pbar" aria-hidden="true">${bar(c)}</span>` +
+      `<span class="count num"><b>${c.done} of ${c.total} done</b> · ${c.in_progress} in progress · ${c.todo} to do${dropped(c)}</span>` +
+      `</summary><ul class="items">${list}</ul></details></li>`;
+  }).join('');
+}
+</script>
+</body>
+</html>
