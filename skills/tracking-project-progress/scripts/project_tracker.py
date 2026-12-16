@@ -14,6 +14,8 @@ Standard library only; no network access; nothing is written under the plugin ro
 from __future__ import annotations
 
 import argparse
+import base64
+import html
 import importlib.util
 import json
 import os
@@ -27,6 +29,18 @@ SKILL_ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS_SCRIPT = SKILL_ROOT.parent / "saving-artifacts" / "scripts" / "artifacts.py"
 TRACKER_REL = "research_lab/planning/tracker"
 DATA_NAME = "project_tracker.json"
+PAGE_NAME = "index.html"
+README_NAME = "README.md"
+
+TEMPLATES = SKILL_ROOT / "templates"
+PAGE_START = "<!DOCTYPE html>\n<!-- science-ultrapowers:project-tracker -->\n"
+FONT_MARKER = "/* science-ultrapowers:font-faces */"
+FONTS = (  # family, weight, file under templates/fonts/
+    ("Chakra Petch", 500, "ChakraPetch-Medium-Latin.woff2"),
+    ("Chakra Petch", 600, "ChakraPetch-SemiBold-Latin.woff2"),
+    ("IBM Plex Sans", 400, "IBMPlexSans-Regular-Latin1.woff2"),
+    ("IBM Plex Sans", 500, "IBMPlexSans-Medium-Latin1.woff2"),
+)
 
 STATUSES = ("done", "in_progress", "todo", "withdrawn")
 NOTE_WORDS = 30
@@ -101,13 +115,19 @@ def load_data(path: Path) -> object:
     if not path.is_file():
         raise TrackerError(f"this lab has no project tracker: {TRACKER_REL}/{DATA_NAME} does not exist")
     try:
-        return json.loads(path.read_bytes().decode("utf-8-sig"), object_pairs_hook=_no_duplicates)
+        data = json.loads(path.read_bytes().decode("utf-8-sig"), object_pairs_hook=_no_duplicates)
     except UnicodeDecodeError as exc:
         raise TrackerError(f"{DATA_NAME} is not UTF-8 text; save it again as UTF-8") from exc
     except json.JSONDecodeError as exc:
         raise TrackerError(f"{DATA_NAME} is not valid JSON: {exc}") from exc
     except OSError as exc:
         raise TrackerError(f"cannot read {path}: {exc.strerror}") from exc
+    try:
+        json.dumps(data, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError as exc:
+        half = ascii(exc.object[exc.start:exc.end])
+        raise TrackerError(f"{DATA_NAME} holds {half}, which is not a complete character; write it again") from exc
+    return data
 
 
 # --- the data rules ----------------------------------------------------------------------------------
@@ -289,12 +309,112 @@ def item_lines(phase: dict) -> list[str]:
     return lines
 
 
+# --- the page ----------------------------------------------------------------------------------------
+
+
+def _template(name: str) -> bytes:
+    try:
+        return (TEMPLATES / name).read_bytes()
+    except OSError as exc:
+        raise TrackerError(f"the plugin installation is damaged: cannot read templates/{name}; install it again") from exc
+
+
+def font_faces() -> str:
+    return "".join(
+        f'@font-face{{font-family:"{family}";font-style:normal;font-weight:{weight};'
+        f'src:url(data:font/woff2;base64,{base64.b64encode(_template("fonts/" + name)).decode("ascii")}) format("woff2")}}\n'
+        for family, weight, name in FONTS
+    )
+
+
+def compose(data: dict) -> str:
+    """The page: the template with the title, the font faces and the data put in.
+
+    The template is cut at its own marks, in order, and no text that was put in is read again. So no project name and
+    no note can look like a mark."""
+    template = _template(PAGE_NAME).decode("utf-8").replace("\r\n", "\n")
+    if not template.startswith(PAGE_START):
+        raise TrackerError("the plugin installation is damaged: templates/index.html has no tracker mark; install it again")
+    title = html.escape(" ".join(data["project"].split()))
+    block = json.dumps(data, ensure_ascii=False, indent=2).replace("<", "\\u003c")
+    page, rest = "", template
+    for opening, value, closing in (
+        ("<title>", title, "</title>"),
+        (FONT_MARKER + "\n", font_faces(), ""),
+        ('<script type="application/json" id="tracker-data">\n', block, "\n</script>"),
+    ):
+        before, _, after = rest.partition(opening)
+        if template.count(opening) != 1 or closing not in after:
+            raise TrackerError(f"the plugin installation is damaged: templates/index.html needs one {opening.strip()}; "
+                               "install it again")
+        page += before + ("" if opening.startswith(FONT_MARKER) else opening) + value
+        rest = after[after.index(closing):]
+    return page + rest
+
+
+def page_text(page: Path) -> str | None:
+    """The page on disk with LF line ends, or None when there is none."""
+    if not page.is_file():
+        return None
+    return page.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n")
+
+
+def page_problems(page: Path, expected: str | None) -> list[str]:
+    """`expected` is the page that build would write now; None when the data cannot be built."""
+    text = page_text(page)
+    if text is None:
+        return [f"{PAGE_NAME} does not exist; run build"]
+    if not text.startswith(PAGE_START):
+        return [f"{PAGE_NAME} was not built by this script: the tracker is not adopted. With the researcher's agreement, "
+                "run build --replace-unmarked"]
+    if expected is not None and text != expected:
+        return [f"{PAGE_NAME} differs from {DATA_NAME} or from the current template; run build"]
+    return []
+
+
+def _write(path: Path, content: bytes) -> None:
+    """Write through a file beside the target, so a failed write leaves the old file."""
+    beside = path.with_name(path.name + ".tmp")
+    try:
+        beside.write_bytes(content)
+        os.replace(beside, path)
+    except OSError as exc:
+        beside.unlink(missing_ok=True)
+        raise TrackerError(f"cannot write {path}: {exc.strerror}") from exc
+
+
 # --- the commands ------------------------------------------------------------------------------------
 
 
 def _refuse(problems: list[str]) -> None:
     if problems:
         raise TrackerError("\n".join(problems))
+
+
+def build(root: Path, replace_unmarked: bool) -> list[str]:
+    folder = root / TRACKER_REL
+    data = load_data(folder / DATA_NAME)
+    problems = format_problems(data) or content_problems(data, root)
+    if problems:
+        raise TrackerError("\n".join([*problems, "nothing was written"]))
+    text = page_text(folder / PAGE_NAME)
+    if text is not None and not text.startswith(PAGE_START) and not replace_unmarked:
+        raise TrackerError(f"{PAGE_NAME} was not built by this script, so nothing was written. With the researcher's "
+                           "agreement, run build --replace-unmarked to replace it")
+    page, readme = compose(data), _template(README_NAME)
+    _write(folder / PAGE_NAME, page.encode("utf-8"))
+    if not (folder / README_NAME).exists():
+        _write(folder / README_NAME, readme)
+    return [*count_lines(data), f"wrote {TRACKER_REL}/{PAGE_NAME}"]
+
+
+def check(root: Path) -> list[str]:
+    folder = root / TRACKER_REL
+    data = load_data(folder / DATA_NAME)
+    broken = format_problems(data)
+    problems = broken or content_problems(data, root)
+    _refuse(problems + page_problems(folder / PAGE_NAME, None if broken else compose(data)))
+    return ["the project tracker has no problem"]
 
 
 def show(root: Path, phase_id: str | None) -> list[str]:
@@ -311,6 +431,10 @@ def show(root: Path, phase_id: str | None) -> list[str]:
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="project_tracker.py", description="The project tracker of a research lab.")
     commands = parser.add_subparsers(dest="command", required=True)
+    build_parser = commands.add_parser("build", help="write index.html from the data")
+    build_parser.add_argument("--replace-unmarked", action="store_true",
+                              help="replace a page that this script did not build; only with the researcher's agreement")
+    commands.add_parser("check", help="report every problem of the data and of the page; write nothing")
     show_parser = commands.add_parser("show", help="print the counts of each phase, or the items of one phase")
     show_parser.add_argument("--phase", metavar="ID", help="print the items of this phase")
     for command in commands.choices.values():
@@ -325,7 +449,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     try:
         root = find_root(args.project_root)
-        lines = show(root, args.phase)
+        if args.command == "build":
+            lines = build(root, args.replace_unmarked)
+        elif args.command == "check":
+            lines = check(root)
+        else:
+            lines = show(root, args.phase)
     except TrackerError as exc:
         print(exc, file=sys.stderr)
         return exc.code
